@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landsmith</title>
+<meta name="claude:search" content="A browser version of Landsmith (formerly Cozy World Painter), a Minecraft world painting mod: paint biomes, terrain height, water, roads, rivers, villages and floating islands on a pixel map, build starter worlds from templates, and share painting codes that load in the game. Brown and beige pixel-art interface with a big zoomable map canvas, a layer list and tool bar. Also called a world painter, map editor or terrain designer.">
+<link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="loading">
+  <header id="top">
+    <div class="brand"><canvas id="logo" width="16" height="16"></canvas><span class="name">Landsmith</span><span class="sub">· In your browser</span></div>
+    <div class="grow"></div>
+    <button id="panelsL" class="only-narrow" title="Layers">Layers</button>
+    <button id="panelsR" class="only-narrow" title="Settings">Settings</button>
+    <button id="undo" class="hicon" title="Undo (Ctrl+Z)" aria-label="Undo"><img alt=""></button>
+    <button id="redo" class="hicon" title="Redo (Ctrl+Y)" aria-label="Redo"><img alt=""></button>
+    <i class="hdiv"></i>
+    <button id="saves" title="Save the painting under a name, or load one you saved">Saves</button>
+    <button id="preview3d" title="See the real terrain around the middle of the view in 3D, up to 8k across; drag to move around (P: around the cursor)"><span class="long">3D preview</span><span class="short">3D</span></button>
+  </header>
+  <div id="toolbar"></div>
+  <main id="body">
+    <aside id="left"><div id="lrows"></div><div id="lbar" hidden><i></i></div><button id="lfoot" class="lfoot"></button></aside>
+    <section id="mapbox">
+      <canvas id="map" tabindex="0" aria-label="Painting canvas"></canvas>
+      <div id="vp"><span id="chipLayer" class="chip"></span><span id="chipZoom" class="chip"></span><button id="chipOverlay" class="chip"></button><button id="chipImage" class="chip" hidden></button>
+        <div id="hint" hidden></div>
+        <div id="coords" hidden><div id="coords1"></div><div id="coords2"></div></div></div>
+      <div id="toast" hidden></div>
+      <div id="busy" hidden><div class="box"><div id="busyText"></div><div class="bar"><i id="busyBar"></i></div><button id="busyStop">Stop</button></div></div>
+    </section>
+    <aside id="brushcol" hidden><div id="bpanel"></div></aside>
+    <aside id="right"><div id="panel"></div></aside>
+  </main>
+  <div id="loader"><div class="box"><canvas id="logoBig" width="16" height="16"></canvas><div id="loadText">Loading the painter…</div><div class="bar"><i id="loadBar"></i></div></div></div>
+</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="fileIn" accept=".landpaint,.landstamp,.cwpm,.cwpc,.txt,.png,.nbt,.schem,.schematic,.litematic" hidden><input type="file" id="stampIn" accept=".landstamp,.cwpc" multiple hidden><input type="file" id="maskIn" accept=".png,image/png" multiple hidden><input type="file" id="buildIn" accept=".nbt,.schem,.schematic,.litematic" multiple hidden><input type="file" id="pngIn" accept=".png,image/png" hidden>
+<script src="painter.wasm-runtime.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
