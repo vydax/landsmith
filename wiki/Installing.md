@@ -1,5 +1,3 @@
-# Installing
-
 You need:
 
 | What | Version |

@@ -1,5 +1,3 @@
-# Spawn point
-
 Choose where players first appear.
 
 ![The Spawn point panel](images/layer_spawn.png)

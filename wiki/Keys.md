@@ -1,5 +1,3 @@
-# Keys
-
 You can change every key under **Options > Controls > Key Binds > Landsmith**. Side buttons of your mouse work too.
 
 The painter's keys do nothing while you're playing, so it's fine if they're the same as the game's own.

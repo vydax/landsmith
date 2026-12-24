@@ -1,5 +1,3 @@
-# 3D preview
-
 See the real land for your seed before you create the world. Press **P**, or **3D preview** at the top.
 
 ![The 3D preview](images/preview.jpg)

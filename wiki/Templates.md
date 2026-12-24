@@ -1,5 +1,3 @@
-# Templates
-
 A template is a finished world to start from. There are 17 for the Overworld, 4 for the Nether and 4 for the End. Each has its own sliders, and once you've built it, it's a normal painting that you can change however you want.
 
 ![The templates screen](images/templates.png)

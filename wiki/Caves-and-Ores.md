@@ -1,5 +1,3 @@
-# Caves and ores
-
 Everything below the ground. Each of these can be painted, so one mountain can be full of gold and the next one empty.
 
 ## Ore density

@@ -1,5 +1,3 @@
-# Sky islands
-
 A second map that floats above the first one. It has the same steps as the ground: its own biomes, lakes, rivers, roads, villages, ores and caves.
 
 ![A floating island in the 3D preview](images/sky_island.jpg)

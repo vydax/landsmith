@@ -1,5 +1,3 @@
-# Brushes
-
 ![The brush settings](images/brush.png)
 
 ## Size

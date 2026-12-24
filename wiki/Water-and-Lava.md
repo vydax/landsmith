@@ -1,5 +1,3 @@
-# Water & lava
-
 The coastline is the first thing to draw. It decides what is land, what is sea and where the lakes are.
 
 ![The Water and lava panel](images/layer_water.png)

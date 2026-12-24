@@ -1,5 +1,3 @@
-# Browser version
-
 [![Browser version](images/badge_browser.png)](https://vydax.github.io/landsmith/)
 
 You can paint in your browser too, without Minecraft: **[vydax.github.io/landsmith](https://vydax.github.io/landsmith/)**. It's a good way to find out if this is something for you, or to work on a map when you're not at your own computer.

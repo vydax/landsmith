@@ -1,5 +1,3 @@
-# Limits and symmetry
-
 ## Paint only where it should go
 
 Press **J** in the painter. Limits tell your brush where it may paint.

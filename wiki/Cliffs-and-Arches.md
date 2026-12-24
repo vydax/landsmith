@@ -1,5 +1,3 @@
-# Cliffs and arches
-
 ## Cliffs
 
 Paint **Cliffs** over a slope and it climbs in rock steps of 9 to 17 blocks high.

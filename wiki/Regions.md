@@ -1,5 +1,3 @@
-# Regions
-
 Draw an area and give it a name. The name pops up on screen when a player walks in. Great for adventure maps and kingdoms.
 
 ![The name of a region on screen](images/region_ingame.jpg)

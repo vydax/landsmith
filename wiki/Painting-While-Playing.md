@@ -1,5 +1,3 @@
-# Painting while playing
-
 Press **J** in a world you made with Landsmith and the painter opens again. In single player this works for the owner of the world. On a server you need to be an operator.
 
 Land nobody has visited follows your new painting right away. On the map, explored land is shaded.

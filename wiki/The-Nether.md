@@ -1,5 +1,3 @@
-# The Nether
-
 Click the **Nether** tab above the list, or press **U**. The Nether is a map of its own, with the same steps as the Overworld. If you leave it empty, you get the normal Nether.
 
 ![Painting the Nether](images/nether_biomes.png)

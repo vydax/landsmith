@@ -1,5 +1,3 @@
-# Stamps
-
 A volcano, a canyon or a whole island of your own, in one click. Press **M**.
 
 ![The Stamp panel](images/tool_stamp.png)

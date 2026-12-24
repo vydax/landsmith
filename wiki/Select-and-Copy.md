@@ -1,5 +1,3 @@
-# Select and copy
-
 Press **S**. With a selection you can change a whole area at once, copy it, or make sure your brush stays inside the lines.
 
 ![The Select panel](images/tool_select.png)

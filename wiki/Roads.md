@@ -1,5 +1,3 @@
-# Roads
-
 Roads flatten the ground under them, cross rivers on bridges, go through high hills in a tunnel and zigzag up steep slopes.
 
 ![A road between two villages on the map](images/layer_roads.png)

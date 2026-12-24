@@ -1,5 +1,3 @@
-# The painter
-
 ![The painter with an island on the map](images/layer_biomes.png)
 
 ## What is where

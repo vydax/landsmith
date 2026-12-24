@@ -1,5 +1,3 @@
-# Rivers
-
 Draw a line and you get a river. It works out which way is downhill, cuts its own valley and gets wider on the way to the sea.
 
 ![Rivers on the map](images/layer_rivers.png)

@@ -1,5 +1,3 @@
-# Coasts
-
 What the edge between land and water looks like. There are five kinds:
 
 ![Tall cliffs, low cliffs, stony shore, gravel beach and sand beach along one coast](images/land_coasts.jpg)

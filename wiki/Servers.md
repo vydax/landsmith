@@ -1,5 +1,3 @@
-# Servers
-
 Players don't need the mod to play in a painted world. Only the server does. Anyone who wants to open the painter there needs it as well.
 
 ## Let the server make the world

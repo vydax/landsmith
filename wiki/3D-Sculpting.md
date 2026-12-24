@@ -1,5 +1,3 @@
-# 3D sculpting
-
 A map can only say how high the land is. For a cave, a tunnel or a rock that hangs over, you need the third dimension. Here you carve and build right on the 3D model, and the world gets exactly the shapes you see.
 
 ![Sculpting in the 3D view](images/sculpt.png)

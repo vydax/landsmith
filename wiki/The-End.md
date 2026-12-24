@@ -1,5 +1,3 @@
-# The End
-
 Click the **End** tab above the list, or press **U** until you get there. If you leave it empty, you get the normal End.
 
 ![Painting the End](images/end_biomes.png)

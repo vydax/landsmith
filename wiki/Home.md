@@ -56,4 +56,4 @@ This wiki explains every part of it. New here? Read [Installing](Installing) and
 - [...use it with other mods?](Other-Mods)
 - [...change the keys?](Keys)
 
-Not in this list? Look in the [questions and problems](FAQ) page, or type a word in the page search on the right.
+Not in this list? Look in the [questions and problems](FAQ) page, or open **Pages** on the right and type a word.

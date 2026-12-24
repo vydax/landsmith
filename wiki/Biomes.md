@@ -1,5 +1,3 @@
-# Biomes
-
 ![The Biomes panel](images/layer_biomes.png)
 
 Pick a biome in the list and paint. Type in the search box to find one. Biomes from your other mods are in there too, with the name of the mod.

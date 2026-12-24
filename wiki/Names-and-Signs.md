@@ -1,5 +1,3 @@
-# Names & signs
-
 Give your roads, rivers and villages a name. New villages get one by themselves.
 
 ![The Names and signs panel](images/layer_names.png)

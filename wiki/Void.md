@@ -1,5 +1,3 @@
-# Void
-
 Where you paint void, nothing generates. No land, no water, no bottom.
 
 ![Land that ends in void](images/land_void.jpg)

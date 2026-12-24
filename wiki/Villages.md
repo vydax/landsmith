@@ -1,5 +1,3 @@
-# Villages
-
 Click the map and a village gets built there. There are two kinds.
 
 | | |

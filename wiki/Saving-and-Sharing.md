@@ -1,5 +1,3 @@
-# Saving and sharing
-
 Your painting is saved inside the world by itself. You only need this page to use it in another world, or to give it to someone.
 
 ## Which one do I need?

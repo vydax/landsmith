@@ -1,5 +1,3 @@
-# Your own biomes
-
 A pink forest with black grass? Make it. Press **+ New** in the [Biomes](Biomes) panel.
 
 ![The biome editor](images/biome_editor.png)

@@ -1,5 +1,3 @@
-# Files and folders
-
 Everything Landsmith keeps for you is in the `landsmith` folder of your game folder. Most screens have a **Folder** button that opens the right one.
 
 | Folder | What's in it |

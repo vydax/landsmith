@@ -1,5 +1,3 @@
-# Images
-
 Got a map already? A fantasy map you drew, a height map from another program, a real place? Drop the PNG on the painter.
 
 ![The images screen](images/images.png)

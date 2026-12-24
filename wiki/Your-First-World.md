@@ -1,5 +1,3 @@
-# Your first world
-
 We'll take a ready-made island, put a river and a village on it, look at it in 3D and play in it.
 
 ## 1. Open the painter

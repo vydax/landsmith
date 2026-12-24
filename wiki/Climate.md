@@ -1,5 +1,3 @@
-# Climate
-
 Cold on one side of the map, hot on the other, and fitting biomes in between. Press **Climate...** in the [Biomes](Biomes) panel. In [Templates](Templates) it's one of the settings.
 
 | Straight | Hot centre | Cold centre |

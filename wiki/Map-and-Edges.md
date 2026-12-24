@@ -1,5 +1,3 @@
-# Map & edges
-
 The settings that count for the whole map: how big it is, what lies around it and how high you can build.
 
 ![The Map and edges panel](images/map_edges.png)

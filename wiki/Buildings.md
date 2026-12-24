@@ -1,5 +1,3 @@
-# Buildings
-
 Put a building exactly where you want it. In the list this is called **Structures**.
 
 ![The Structures panel](images/layer_structures.png)

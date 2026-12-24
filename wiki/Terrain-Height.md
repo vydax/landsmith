@@ -1,5 +1,3 @@
-# Terrain height
-
 How high the land is. This is where the mountains, hills and valleys come from.
 
 ![The Terrain height panel](images/layer_height.png)

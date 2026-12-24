@@ -1,5 +1,3 @@
-# Ground, trees and snow
-
 Five layers that change what the land is covered with. They go on top of the [biome](Biomes), so you can have a birch forest with moss on the ground without making a new biome.
 
 ## Ground blocks

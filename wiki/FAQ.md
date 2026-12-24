@@ -1,5 +1,3 @@
-# Questions and problems
-
 ## Questions
 
 **How big can a map be?**

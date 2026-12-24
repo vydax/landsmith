@@ -1,5 +1,3 @@
-# Other mods
-
 Whatever your other mods add shows up in the painter by itself. You don't have to set anything up.
 
 | From your mods | Where you find it |
