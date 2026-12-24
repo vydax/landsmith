@@ -1,0 +1,1 @@
+[Browser version](https://vydax.github.io/landsmith/) · [Discord](https://discord.gg/qUDbJBMBjj) · Landsmith is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft. It has nothing to do with the WorldPainter program.

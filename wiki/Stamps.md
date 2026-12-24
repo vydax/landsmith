@@ -1,0 +1,39 @@
+# Stamps
+
+A volcano, a canyon or a whole island of your own, in one click. Press **M**.
+
+![The Stamp panel](images/tool_stamp.png)
+
+## Landforms
+
+| | |
+|---|---|
+| ![A crater](images/land_stamp_crater.jpg)<br>**Crater**, after Meteor Crater in Arizona | ![A mesa](images/land_stamp_mesa.jpg)<br>**Mesa**, after Monument Valley |
+| ![A canyon](images/land_stamp_canyon.jpg)<br>**Canyon**, after the Grand Canyon | ![A fjord](images/land_stamp_fjord.jpg)<br>**Fjord**, after Geirangerfjord |
+
+There's also a **Volcano**, after Mount Fuji, with a crater at the top. Paint [lava](Water-and-Lava#lava-in-a-crater) in it if you want it awake.
+
+| Setting | What it does |
+|---|---|
+| **Size** and **Height** | how wide, and how high or deep |
+| **Turn** | which way it points |
+| **Stretch** | long and narrow, or short and wide |
+| **Biome** | also paints the biome that belongs to it, or keeps yours |
+| **New shape** | another version. Every click on the map also gives a new one |
+
+Put the mouth of a fjord on the sea, so the water runs in.
+
+## Your own stamps
+
+1. [Select](Select-and-Copy) an area.
+2. Press **Save stamp**.
+3. Pick it under **My stamps** and click the map, in this world or any other.
+
+| Setting | What it does |
+|---|---|
+| **Turn** and **flip** | a quarter at a time, or mirrored |
+| **Size** | 25% to 400% |
+| **Heights** | **Exact** puts it at the height it had. **On ground** sets it on the land where you put it |
+| **Edge blend** | eases its heights into the land around it |
+
+Stamps are `.landstamp` files. Send one to a friend and they can drop it on the painter.
