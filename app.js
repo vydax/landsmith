@@ -616,7 +616,7 @@ function templatesSetup(pw) {
     <button id="pgBuild" class="go" title="Starter worlds: tune the picked template with a live preview, then build it">${textW('Settings & build...') + 4 <= pw - 12 ? 'Settings &amp; build...' : 'Build...'}</button>
     <div class="lbl">Share code</div>` + buttonPair(pw, ['id="pgCopy"', 'Copy', 'Copy this painting as a code to send to a friend'],
     ['id="pgLoad"', 'Load', 'Load the painting code you copied (Ctrl+Z brings yours back)']) +
-    `<div class="lbl">Painting file</div>` + buttonPair(pw, ['id="pgSave"', 'Save file', "Download this painting as a .landpaint file: the game's painter opens it, and so does this page"],
+    `<div class="lbl">Painting file</div>` + buttonPair(pw, ['id="pgSave"', 'Save file', "Download this painting as a .landpaint file. To open it in game, drop it on the painter's window (or on Saves to keep it there); this page opens it too"],
     ['id="pgOpen"', 'Open...', 'Open a .landpaint painting file (or an older .cwpm), or a text file holding a share code (you can also drop one on the page)']);
 }
 function imagesSetup(pw) {
@@ -3179,7 +3179,7 @@ function openShare(mode, code) {
     <div class="grid2"><button id="sCopy">Copy share code</button><button id="sLoad">Load pasted code</button></div>
     <div class="soft" id="sMsg"></div>
     <div class="lbl">Painting file (.landpaint)</div>
-    <p class="soft">The same file the mod keeps in each world's landsmith folder. Better than a code for big paintings.</p>
+    <p class="soft">The same file the mod keeps in each world's landsmith folder. Better than a code for big paintings. In game, drop it on the painter's window to open it.</p>
     <div class="grid2"><button id="sSave">Save .landpaint</button><button id="sOpen">Open file...</button></div>`, '', { w: 320 });
   const msg = t => { $('sMsg').textContent = t; };
   if (code) { $('sText').value = code; setTimeout(() => $('sText').select(), 0); msg('The browser blocked copying: the code is selected above, press Ctrl+C.'); }
@@ -3395,7 +3395,7 @@ function clipPanel() {
   if (st.board) h += `<button class="row" data-js="clipPick" data-cid="0" title="The piece you copied last (Ctrl+V)">Copied piece<span class="tag">${st.boardW}×${st.boardH}</span></button>`;
   for (const e of ui.stamps) h += `<button class="row" data-js="clipPick" data-cid="${e.id}" title="A saved stamp: click it, then click the canvas">${esc(e.name)}<span class="tag">${e.w}×${e.h}</span></button>`;
   h += `</div><div class="grid2"><button data-js="stampAdd" title="Load .landstamp (or older .cwpc) files from the game's stamps folder or from friends">Add stamps</button>
-    <button data-js="stampDownload" id="stDl" title="Download the picked stamp as a .landstamp file (the game's stamps folder takes it)">Download</button></div>`;
+    <button data-js="stampDownload" id="stDl" title="Download the picked stamp as a .landstamp file (drop it on the painter in game to add it there)">Download</button></div>`;
   if (!st.hasClip) return h + `<p class="soft">Pick a piece, then click the canvas to put it down.</p>`;
   if (st.entry) h += `<input class="search" id="stampName" maxlength="32" placeholder="Stamp name">`;
   h += `<div class="grid3"><button id="cTurn" data-js="clipTurn" title="Turn a quarter clockwise (Ctrl+wheel over the canvas)"></button>
