@@ -452,7 +452,7 @@ dialog.climscreen .df .ctg{flex:none}
 #undo{margin-right:calc(3*var(--g))}
 #redo{margin-right:calc(4*var(--g))}
 .hdiv{flex:none;width:var(--g);height:calc(12*var(--g));background:var(--lo);margin-right:calc(5*var(--g))}
-#saves{margin-right:calc(4*var(--g))}
+#saves,#clearAll{margin-right:calc(4*var(--g))}
 #preview3d .short{display:none}
 #top.tight #preview3d .long{display:none}#top.tight #preview3d .short{display:inline}
 /* Toolbar: the picked layer's tools from +3, a divider, Size and its slider, the tool's hint; map tools at the right */
@@ -541,7 +541,7 @@ button.fold em{position:absolute;top:calc(4*var(--g));left:calc(100% - 8*var(--g
 .swrow{display:flex;align-items:center;gap:calc(4*var(--g))}
 .stack{display:grid;gap:calc(3*var(--g))}
 .rules .span2{grid-column:span 2}
-button.clear.armed{--face:#e7898c;color:#a8402c}
+button.clear.armed,#top button.armed{--face:#e7898c;color:#a8402c}
 .tabs button{min-height:calc(14*var(--g));height:calc(14*var(--g))}
 .list .empty{padding:calc(2*var(--g)) calc(3*var(--g))}
 .lbl.whole{margin-top:calc(3*var(--g))}

@@ -134,6 +134,7 @@ async function start() {
   await restoreAutosave();
   await loadLibrary();
   ENTRIES = JSON.parse(E.entries()); TOOL_BUTTONS = JSON.parse(E.toolButtons());
+  E.openSetup(0); // the page opens on Templates, the first step of a new world
   $('undo').querySelector('img').src = iconURL(ICONS.UNDO); $('redo').querySelector('img').src = iconURL(ICONS.REDO);
   tightPanel();
   bindInput();
@@ -578,7 +579,7 @@ function roadsPanel(pw) {
         <div class="lbl">${lava ? 'Lava width' : 'River width'}</div><div class="val" id="rwV"></div>${slider('rw', 3, ROAD_MAX, 1, S.riverWidth)}${snapToggle()}<div class="soft" id="rvN"></div>` +
         help(lava ? how + ' Lava steps down the slope in a shallow channel with scorched rock banks. Nothing grows beside it; roads stop at it and villages keep away. End it on another lava river to join it.'
           : S.sky ? how + ' It flows downhill across the island and pours off the edge as a waterfall.'
-            : how + ' End it on another river and it joins it as a tributary. Drag a node to move it. Eraser removes one.');
+            : how + ' End it on another river and it joins it as a tributary. ' + (S.freehand ? 'Start on a node to branch off it (Click points moves nodes).' : 'Drag a node to move it.') + ' Eraser removes one.');
     }
     default: return `<div class="val" id="rdV"></div>${slider('rd', 1, ROAD_MAX, 1, S.roadWidth)}${snapToggle()}
       ${toggleBtn('id="hairT"', S.switchbacks ? 'Hairpins: on' : 'Hairpins: off', ACCENT, 'Roads drawn straight up a steep slope wind up it in hairpin bends (1 in 8 at most); gentle parts stay as drawn. Roads through a hill they cannot climb get a tunnel by themselves.', S.switchbacks)}
@@ -636,7 +637,7 @@ function mapSetup(pw) {
     <div class="hl" id="egV"></div>${slider('eg', 0, 512, 1, Math.min(512, S.edge), 'How far past the canvas your land runs on while it blends into what lies outside, in blocks; tall edges get more room. 0 is a hard cut')}
     <div class="hl" id="hlL"></div>${slider('hl', S.minHeightLimit, S.maxY, 1, S.heightLimit, "Height limit: no tool paints land above this Y and peaks round off just under it. Vanilla's mountains reach about Y 250; up to the build limit")}
     <div class="hl" id="smV"></div>${slider('sm', 0, 100, 1, S.smooth, '0% keeps pixel steps sharp, 100% rounds hills and coasts')}
-    <button id="mClear" class="clear" title="Erase everything (cannot be undone)"></button>`;
+    <button id="mClear" class="clear" title="Erase everything and go back to Templates (Ctrl+Z brings it back)"></button>`;
 }
 
 /** As the game's Ui.fit: a button's name that is too long ends in an ellipsis instead of running out of the button. */
@@ -882,6 +883,7 @@ function bindInput() {
   $('undo').onclick = () => call(() => E.action('undo'));
   $('redo').onclick = () => call(() => E.action('redo'));
   $('saves').onclick = () => openSaves();
+  $('clearAll').onclick = () => clearAll($('clearAll'), 'Clear all');
   $('preview3d').onclick = () => openPreview(view.x, view.y);
   // The list fits its rows to its height, which a closed drawer does not have: lay it out again once it is open.
   $('panelsL').onclick = () => { $('left').classList.toggle('open'); $('right').classList.remove('open'); renderLeft(); };
@@ -1019,7 +1021,7 @@ function panelClick(e) {
     case 'sExpB': openImages(); return $('iExpB').click();
     case 'mSize': return openCanvasSize();
     case 'mClear':
-      if (Date.now() < ui.clearArmed) { ui.clearArmed = 0; call(() => E.action('clear')); toast('Canvas cleared'); }
+      if (Date.now() < ui.clearArmed) { ui.clearArmed = 0; call(() => E.action('clearAll')); }
       else { ui.clearArmed = Date.now() + 3000; updatePanel(); setTimeout(updatePanel, 3100); }
       return;
   }
@@ -3148,6 +3150,13 @@ function openClimate(tpl) {
   }, { once: true });
   layout();
   changed();
+}
+
+/** Clear all (header): a second click within 3 seconds clears everything as one undo step and opens Templates. */
+function clearAll(b, label) {
+  if (Date.now() < (b.armedUntil || 0)) { b.armedUntil = 0; b.textContent = label; b.classList.remove('armed'); call(() => E.action('clearAll')); return; }
+  b.armedUntil = Date.now() + 3000; b.textContent = 'Sure?'; b.classList.add('armed');
+  setTimeout(() => { if (Date.now() >= b.armedUntil) { b.textContent = label; b.classList.remove('armed'); } }, 3100);
 }
 
 /** Copies the painting's share code; returns a line saying how it went. */
