@@ -17,12 +17,21 @@ onmessage = async e => {
     else if (d.op === 'pvinit') {
       for (const [id, c] of d.blocks) E.addBlock(id, c, id);
       for (const [id, [t, rain]] of d.climate) E.addClimate(id, t, !!rain);
-      E.previewInit(new Int8Array(d.cwpm), d.seed);
+      E.previewInit(new Int8Array(d.cwpm), d.seed, d.dim);
       return postMessage({ id: d.id, result: null });
     }
     else if (d.op === 'pvsamples') out = E.previewSamples(d.cx, d.cz, d.n, d.step, new Int32Array(d.indexes));
+    else if (d.op === 'pvsculpts') {
+      E.previewSculpts(d.text);
+      return postMessage({ id: d.id, result: null });
+    }
+    else if (d.op === 'pvpainting') {
+      for (const [id, c] of d.blocks) E.addBlock(id, c, id);
+      E.previewPainting(new Int8Array(d.cwpm), d.dim);
+      return postMessage({ id: d.id, result: null });
+    }
     else if (d.op === 'pvscene') {
-      E.previewScene(new Int32Array(d.planes), d.n, d.step, d.sea, d.minY, 1);
+      E.previewScene(new Int32Array(d.planes), d.n, d.step, d.sea, d.minY, 1, d.dim, !!d.roof, d.cx, d.cz);
       return postMessage({ id: d.id, result: null });
     }
     else if (d.op === 'pvrender') {

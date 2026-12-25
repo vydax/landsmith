@@ -2,6 +2,101 @@
 // compiled to WebAssembly (painter.wasm); this file draws the screen and passes input to it.
 import { CATALOG } from './catalog.js';
 import { ICONS, iconURL, drawIcon } from './icons.js';
+import { SPRITES, SHEET } from './sprites.js';
+
+// The game's pictures (Sprite.java on painter.png), cut out once as data URLs at their own pixel size.
+const sheet = new Image(); sheet.src = SHEET;
+const spriteCache = {};
+function spriteURL(name) {
+  if (spriteCache[name]) return spriteCache[name];
+  const [u, v, w, h] = SPRITES[name], c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(sheet, u, v, w, h, 0, 0, w, h);
+  return spriteCache[name] = c.toDataURL();
+}
+/** A sprite as an <img> at its own size in GUI pixels. */
+const spriteImg = (name, cls = '') => { const [, , w, h] = SPRITES[name]; return `<img class="spr ${cls}" alt="" src="${spriteURL(name)}" style="width:calc(${w}*var(--g));height:calc(${h}*var(--g))">`; };
+
+// ---- The game's look around the panels (Backdrop.java, Ui.turf, the list's bands, the grass on green buttons) ----------
+/** By dimension: the sky above and at the horizon, then the hills from far to near (Backdrop.COLORS). */
+const BACKDROP_COLORS = [[0xFFC86C, 0xCE5C3A, 0xE2804C, 0xBE563C, 0x923E34], [0x6E2226, 0xE0642A, 0x8E3430, 0x64262A, 0x401A20], [0x1E1830, 0x6E548E, 0x57467A, 0x413460, 0x2C2344]];
+const TURFS = ['TURF', 'TURF_NETHER', 'TURF_END'];
+const BAND_SPRITES = ['BAND_SETUP', 'BAND_GROUND', 'BAND_SKY', 'BAND_NETHER', 'BAND_NETHER_SKY', 'BAND_END', 'BAND_END_SKY'];
+let scene = null, lookDim = -1;
+/** Backdrop.make: a banded, dithered sky over three rows of far hills, one picture of the window's size in GUI pixels. */
+function makeScene(d, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer), col = BACKDROP_COLORS[d];
+  const abgr = rgb => (0xFF000000 | (rgb & 255) << 16 | (rgb & 0xFF00) | (rgb >> 16 & 255)) >>> 0;
+  for (let y = 0; y < h; y++) {
+    const t = y / h * 9, band = Math.floor(t);
+    for (let x = 0; x < w; x++) {
+      const k = band + (t - band > ((x + y) % 2 === 0 ? 0.85 : 0.5) ? 1 : 0);
+      px[y * w + x] = abgr(mix(col[0], col[1], Math.min(1, k / 9)));
+    }
+  }
+  const hills = [[0.52, 0.15, 2], [0.68, 0.11, 5], [0.84, 0.07, 9]];
+  for (let i = 0; i < hills.length; i++) {
+    const c2 = abgr(col[2 + i]);
+    for (let x = 0; x < w; x++) {
+      const q = Math.floor(x / 3) * 3, at = hills[i][2];
+      const wave = 0.5 * Math.sin(q / 46 + at) + 0.3 * Math.sin(q / 22 + at * 3) + 0.2 * Math.sin(q / 10.6);
+      for (let y = Math.max(0, Math.trunc(h * (hills[i][0] - hills[i][1] * wave))); y < h; y++) px[y * w + x] = c2;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return { c, w, h, d, url: c.toDataURL() };
+}
+/** The blades of grass over a green button's soil (Ui.button): two pixels wide, where ((i * 7 + i / 6) % 5) < 2. */
+function grassBlades() {
+  const n = 600, c = document.createElement('canvas'); c.width = n; c.height = 1;
+  const g = c.getContext('2d'); g.fillStyle = '#5fa544';
+  for (let i = 2; i < n; i += 2) if ((i * 7 + Math.floor(i / 6)) % 5 < 2) g.fillRect(i - 2, 0, 2, 1);
+  return c.toDataURL();
+}
+/** Keeps the window's picture, the grass and the bands in step with the window's size and the open dimension. */
+function look() {
+  const w = Math.ceil(innerWidth / G), h = Math.ceil(innerHeight / G), d = (S && S.dim) || 0;
+  if (!sheet.complete) return;
+  const style = $('lookStyle') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'lookStyle' }));
+  if (!scene || scene.w !== w || scene.h !== h || scene.d !== d) {
+    scene = makeScene(d, w, h);
+    const bg = `url(${scene.url}) 0 0/${w * G}px ${h * G}px no-repeat`;
+    style.textContent = `body{background:${bg},var(--back)}` +
+      // FormScreen and the full screens stand on the hills; the cards in the middle on the hills, a little darker (Backdrop.dusk).
+      `dialog.form::backdrop,dialog.screen::backdrop{background:${bg},var(--back)}dialog:not(.form):not(.screen)::backdrop{background:linear-gradient(rgba(32,24,20,${0x50 / 255}) 0 0),${bg},var(--back)}`;
+  }
+  if (lookDim !== d) {
+    lookDim = d;
+    const r = document.documentElement.style;
+    r.setProperty('--turf', `url(${spriteURL(TURFS[d])})`);
+    BAND_SPRITES.forEach((b, i) => r.setProperty('--band' + i, `url(${spriteURL(b)})`));
+    if (!r.getPropertyValue('--grass-blades')) r.setProperty('--grass-blades', `url(${grassBlades()})`);
+  }
+  placeTurf();
+}
+/** Ui.turf: grass, crimson or chorus over the upper edge of the cards, three pixels into them: the painter's panels, a
+ * screen's header and cards, the card of a window in the middle. A layer fixed to the window inside the host (the page, or
+ * the open dialog, so it shows above it), placed from where the cards stand now. */
+function placeTurfs(host, els) {
+  let layer = host.querySelector(':scope > .turfs');
+  if (!layer) layer = host.appendChild(Object.assign(document.createElement('div'), { className: 'turfs' }));
+  els = els.filter(e => e && e.getClientRects().length > 0 && e.offsetWidth > 0);
+  const at = els.map(e => { const r = e.getBoundingClientRect(); return [r.left + G, r.top - 3 * G, r.width - 2 * G]; }), key = JSON.stringify(at);
+  if (layer.dataset.k === key) return;
+  layer.dataset.k = key;
+  while (layer.children.length < at.length) layer.appendChild(document.createElement('i'));
+  [...layer.children].forEach((t, i) => {
+    t.hidden = i >= at.length; if (t.hidden) return;
+    Object.assign(t.style, { left: at[i][0] + 'px', top: at[i][1] + 'px', width: at[i][2] + 'px' });
+  });
+}
+function placeTurf() {
+  placeTurfs(document.body, ['top', 'left', 'right', 'brushcol'].map($));
+  if (!dlg.open) return;
+  const kids = [...dlg.children].filter(e => !e.classList.contains('turfs'));
+  placeTurfs(dlg, dlg.classList.contains('form') ? [...dlg.querySelectorAll(':scope > .fhead, :scope > .fbody > .fcard')]
+    : dlg.classList.contains('screen') ? kids.filter(e => e.classList.contains('panel') && !e.classList.contains('sview')) : [dlg]);
+}
 
 // The download (one landsmith.html) carries the module and the worker script inside itself, because a page opened from
 // disk may not load other files; the online page loads them as files. Both come from the same build.
@@ -36,6 +131,7 @@ function guiScale() {
 function fitHeader() {
   const t = $('top'); if (!t) return;
   t.classList.remove('tight', 'tighter');
+  t.classList.toggle('narrow', GW < 560); // PainterScreen.header: the wordmark needs 560 GUI pixels
   const over = el => el.scrollWidth > el.clientWidth + 1;
   const bad = () => over(t) || [...t.querySelectorAll('.brand, button')].some(over);
   if (bad()) t.classList.add('tight');
@@ -66,15 +162,24 @@ function wrapLines(t, w) {
 guiScale();
 
 // ---- constants mirrored from the game's PainterScreen --------------------------------------------------------------
-const T = { BRUSH: 0, FILL: 1, ERASER: 2, RAISE: 3, LOWER: 4, SMOOTH: 5, ROAD: 6, PICKER: 7, PAN: 8, ERODE: 9, SELECT: 10, STAMP: 11, FLATTEN: 12, OUTLINE: 13 };
+const T = { BRUSH: 0, FILL: 1, ERASER: 2, RAISE: 3, LOWER: 4, SMOOTH: 5, ROAD: 6, PICKER: 7, PAN: 8, ERODE: 9, SELECT: 10, STAMP: 11, FLATTEN: 12, OUTLINE: 13, ROUTE: 14, RESTYLE: 15 };
 const V = { BIOMES: 0, HEIGHT: 1, WATER: 2, FLOOR: 3, TREES: 4, ROADS: 5, ORES: 6, CAVES: 7, CAVE_SIZE: 8, SHORE: 9,
-  FROST: 10, TREE_TYPE: 11, COVER_DEPTH: 12, CAVERNS: 13, CHASMS: 14, CLIFFS: 15, REGIONS: 16 };
+  FROST: 10, TREE_TYPE: 11, COVER_DEPTH: 12, CAVERNS: 13, CHASMS: 14, CLIFFS: 15, CAVE_BIOME: 16, REGIONS: 17 };
 const WATER = 0x5B8FD6, LAND = 0xD8CCB6, LAVA = 0xE8641E, DRY = 0xB89A6A, VOIDC = 0x100C16, ROAD = 0x8C7B6B, RIVER = 0x3F7FD0, RIVER_DRAFT = 0x7FB8F0, SKY_RIVER = 0x6FB4F2;
 const LAVA_RIVER = 0xE8641E, LAVA_DRAFT = 0xFFA460, WARN = 0xF0D8C0;
-const INK = 0x3A2A22, BACKDROP = 0x2A211D, ACCENT = 0x8E5B3A;
+const INK = 0x2A1F1B, BACKDROP = 0x2A211D, ACCENT = 0xA84636;
 // The game's one layer list: Set up, then the ground and the sky islands, each painted in the same four steps.
 const STEPS = ['Terrain', 'Surface', 'Places', 'Underground'];
-const SECTIONS = ['SET UP', 'GROUND', 'SKY ISLANDS'];
+const SECTIONS = [['SET UP', 'GROUND', 'SKY ISLANDS'], ['SET UP', 'NETHER GROUND', 'HANGING ISLANDS'], ['SET UP', 'END LAND', 'ISLANDS ABOVE']];
+/** The two levels by dimension as the panels name them: [ground, islands], long and short. */
+const LEVELS = [['Ground', 'Sky islands'], ['Nether ground', 'Nether islands'], ['End land', 'End islands']];
+const LEVELS_SHORT = [['Ground', 'Sky'], ['Nether', 'Islands'], ['End', 'Islands']];
+const DIMS = ['Overworld', 'Nether', 'End'], DIM_ICONS = ['GRASS', 'NETHER', 'END'], DIM_SCENES = ['SCENE_OVERWORLD', 'SCENE_NETHER', 'SCENE_END'];
+const NO_CAVE_COLOR = 0xCFC6B8;
+/** The layer's row is there in the dimension being painted (Entry.in). */
+const inDim = e => (e.where & (1 << S.dim)) !== 0;
+const level = brief => (brief ? LEVELS_SHORT : LEVELS)[S.dim][S.sky ? 1 : 0];
+const nether = () => S.dim === 1;
 const SKY_INK = 0x34506E, SKY_CHIP = 0xB8D4F0;
 const SETUP_PAGES = [['Templates', 0x7FD1AE, "Start from a ready-made world, or load a friend's share code"],
   ['Images', 0x9ED3EE, 'Import a picture as biomes or heights, trace over it, or export this painting'],
@@ -83,7 +188,8 @@ let ENTRIES = [];   // the game's ENTRIES, from the engine: {sky, step, name, co
 let TOOL_BUTTONS = {}; // id -> {name, tip}
 const MAP_TOOLS = ['SELECT', 'STAMP', 'PICKER', 'PAN'];
 const TOOL_ICON = { BRUSH: 'BRUSH', FILL: 'FILL', ERASER: 'ERASER', RAISE: 'RAISE', LOWER: 'LOWER', SMOOTH: 'SMOOTH', FLATTEN: 'FLATTEN', ERODE: 'ERODE',
-  POINTS: 'POINTS', FREEHAND: 'FREEHAND', PLACE: 'PLACE', ARCH: 'PLACE', NAME: 'PLACE', OUTLINE: 'OUTLINE', SELECT: 'SELECT', STAMP: 'STAMP', PICKER: 'PICKER', PAN: 'PAN' };
+  POINTS: 'POINTS', FREEHAND: 'FREEHAND', ROUTE: 'ROUTE', RESTYLE: 'RESTYLE', PLACE: 'PLACE', ARCH: 'PLACE', SCULPT: 'PLACE', NAME: 'PLACE', ARENA: 'PLACE',
+  OUTLINE: 'OUTLINE', SELECT: 'SELECT', STAMP: 'STAMP', PICKER: 'PICKER', PAN: 'PAN' };
 /** Shorter words for buttons on the narrowest windows, where the full label would be cut (PainterScreen.SHORT). */
 const SHORT = { Invert: 'Swap', Mirror: 'Flip', Lower: 'Cut', Landforms: 'Land', 'My stamps': 'Mine', Sandstone: 'Sand', 'Red sandstone': 'Red',
   Terracotta: 'Clay', Deepslate: 'Slate', Gentle: 'Low', Steep: 'Mid', Sheer: 'Full', Normal: 'Mid', 'By height': 'Height' };
@@ -95,8 +201,18 @@ const SHORES = [['Natural', 0], ['Sand beach', 0xF0DC9A, 'A wide sandy beach, fl
   ['Low cliffs', 0xB9805A, 'The land ends in a 10-block rock wall straight into the water'],
   ['Tall cliffs', 0x7B4B33, 'The land ends in a 24-block rock wall straight into the water']];
 const AUTO_ID = 'cozyworldpainter:auto';
-const ROAD_BLOCKS = ['minecraft:dirt_path', 'minecraft:gravel', 'minecraft:cobblestone', 'minecraft:stone_bricks', 'minecraft:mud_bricks',
-  'minecraft:smooth_sandstone', 'minecraft:packed_mud', 'minecraft:spruce_planks'];
+/** The paving each dimension lists first (PainterScreen.ROAD_BLOCKS). */
+const ROAD_BLOCKS = [['minecraft:dirt_path', 'minecraft:gravel', 'minecraft:cobblestone', 'minecraft:stone_bricks', 'minecraft:mud_bricks',
+  'minecraft:smooth_sandstone', 'minecraft:packed_mud', 'minecraft:spruce_planks'],
+['minecraft:polished_blackstone_bricks', 'minecraft:blackstone', 'minecraft:nether_bricks', 'minecraft:red_nether_bricks',
+  'minecraft:polished_basalt', 'minecraft:gravel', 'minecraft:crimson_planks', 'minecraft:warped_planks'],
+['minecraft:end_stone_bricks', 'minecraft:purpur_block', 'minecraft:purpur_pillar', 'minecraft:obsidian',
+  'minecraft:smooth_quartz', 'minecraft:quartz_bricks', 'minecraft:polished_diorite', 'minecraft:smooth_sandstone']];
+const LAYOUTS = [['Natural', 'A main street with side lanes, bending with the land'], ['Grid', 'Straight streets in blocks'],
+  ['Round', 'Rings of streets round the centre'], ['One street', 'All houses along one street'], ['My roads', 'Houses line up along the roads you draw through the village']];
+const MAX_HOUSES = 150, MAX_GAP = 16;
+/** VillageScreen.houseSlider / housesAt: the slider gives the small villages most of its length. */
+const houseSlider = h => Math.sqrt((h - 1) / (MAX_HOUSES - 1)), housesAt = f => 1 + Math.round(f * f * (MAX_HOUSES - 1));
 const OUTSIDE = [['Vanilla terrain', 'Vanilla'], ['Endless ocean', 'Ocean'], ['Repeat painting', 'Repeat'], ['Mirror painting', 'Mirror'], ['Endless void', 'Void']];
 const SIZES = [256, 512, 1024, 2048, 3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 98304, 131072];
 const DETAILS = [1, 2, 4, 8, 16, 32];
@@ -113,7 +229,7 @@ const ui = { infoDirty: true, biomeQuery: '', blockQuery: '', roadQuery: '', tre
 const biomeColor = {};
 
 // ---- start-up -----------------------------------------------------------------------------------------------------
-drawIcon($('logo'), ICONS.LOGO); drawIcon($('logoBig'), ICONS.LOGO);
+drawIcon($('logoBig'), ICONS.LOGO);
 start().catch(err => {
   console.error(err);
   $('loadText').textContent = 'The painter could not start: ' + (err && err.message || err) + '. It needs a browser from 2024 or newer (WebAssembly GC).';
@@ -128,14 +244,22 @@ async function start() {
     pixel: (l, x, y) => E.pixel(l, x, y), stamps: () => ui.stamps.map(e => ({ id: e.id, name: e.name, w: e.w, h: e.h })), masks: () => ui.masks.map(m => m.name), view: () => ({ x: view.x, y: view.y, zoom: view.zoom, w: view.w, h: view.h }),
     entries: () => ENTRIES, entry: i => call(() => E.selectEntry(i)), page: i => call(() => E.openSetup(i)) }; // for automated checks
   $('loadBar').style.width = '70%';
-  for (const [id, name] of CATALOG.biomes) { E.addBiomeName(id, name); biomeColor[id] = E.biomeColor(id); }
+  await sheet.decode();
+  for (const list of [CATALOG.biomes, CATALOG.biomesOverworld, CATALOG.biomesNether, CATALOG.biomesEnd]) for (const [id, name] of list) { E.addBiomeName(id, name); biomeColor[id] = E.biomeColor(id); }
+  [CATALOG.biomesOverworld, CATALOG.biomesNether, CATALOG.biomesEnd].forEach((list, d) => { for (const [id] of list) E.addDimBiome(d, id); });
+  for (const [id, name] of CATALOG.loot) E.addLootName(id, name);
+  for (const [id, where, , ground, reach, set, rarity, biomes] of CATALOG.contentStructures) E.addStructureFact(id, where, ground, reach, set, rarity, (biomes || []).join(','));
+  for (const [id, b64] of Object.entries(CATALOG.villageKits)) E.addVillageKit(id, b64);
   biomeColor[AUTO_ID] = E.biomeColor(AUTO_ID);
   for (const [id, col] of Object.entries(CATALOG.allBlocks)) E.addBlock(id, col, CATALOG.blockNames[id] || id);
   await restoreAutosave();
   await loadLibrary();
+  await loadMakerLibraries();
   ENTRIES = JSON.parse(E.entries()); TOOL_BUTTONS = JSON.parse(E.toolButtons());
   E.openSetup(0); // the page opens on Templates, the first step of a new world
-  $('undo').querySelector('img').src = iconURL(ICONS.UNDO); $('redo').querySelector('img').src = iconURL(ICONS.REDO);
+  $('logo').src = spriteURL('LOGO'); $('wordmark').src = spriteURL('WORDMARK');
+  look();
+  $('undo').querySelector('img').src = spriteURL('TOOL_UNDO'); $('redo').querySelector('img').src = spriteURL('TOOL_REDO');
   tightPanel();
   bindInput();
   refresh(true);
@@ -148,16 +272,19 @@ function refresh(force) {
   if (S.toast) toast(S.toast);
   if (S.tool !== ui.lastTool) { ui.lastTool = S.tool; ui.selPick = null; } // as in game: a tool change closes the area picker
   $('undo').disabled = !S.canUndo; $('redo').disabled = !S.canRedo;
+  look();
   layout();
   renderToolbar();
   renderLeft();
-  const key = [S.setup, S.entry, S.view, S.sky, S.thickness, S.voidMode, S.roadsMode, S.archMode, S.archSelected, S.lavaRiver,
+  const key = [S.dim, S.second, S.sculptMode, S.lootPicker, S.scatterOpen, S.pickedRoad ? (S.pickedRoad.river ? 2 : 1) : 0, S.villageOwn, S.village.picked, S.village.own,
+    S.village.hasType, S.village.planEmpty, S.village.fit > 0, S.arena.set, S.sculpts > 0, S.roads + S.rivers + S.lavaRivers > 1, S.lootOfBuilding, S.setup, S.entry, S.view, S.sky, S.thickness, S.voidMode, S.roadsMode, S.archMode, S.archSelected, S.lavaRiver,
     S.structureGameTab, S.placeSel ? (S.placeSel.building ? 2 : 1) : 0, S.selection ? S.selection.kind : '', S.spawn ? 1 : 0, S.oreMix,
-    S.tool, S.tool === T.SELECT && S.areaCount > 0, S.view === V.REGIONS ? [!!S.region, S.regionCount > 0].join() : '', S.view === V.ROADS && S.roadsMode === 5 && S.structureGameTab ? S.randomStructures : '', ui.selPick || '', ui.brushColumn, hasFolds(), brushOpen(), S.limitPanel,
+    S.tool, S.tool === T.SELECT && S.areaCount > 0, S.view === V.REGIONS ? [!!S.region, S.regionCount > 0, S.region ? S.region.rules : ''].join() : '', S.view === V.ROADS && S.roadsMode === 5 && S.structureGameTab ? S.randomStructures : '', ui.selPick || '', ui.brushColumn, hasFolds(), brushOpen(), S.limitPanel,
     S.tip.shape, S.tip.spray, S.sym.mode, S.limit.heightOn, S.limit.slopeOn, S.stamp.mine, S.stamp.kind, S.stamp.hasClip, S.stamp.entry,
     S.stamp.board, S.stamp.isBoard, ui.stamps.length, ui.masks.length, S.biomeId === AUTO_ID, S.freehand, S.trace ? 1 : 0, ui.trace ? 1 : 0].join('|');
   if (force || key !== ui.panelKey) { ui.panelKey = key; renderPanel(); } else updatePanel();
   updateChips();
+  placeTurf();
   ui.vecDirty = true;
   scheduleSave();
 }
@@ -179,7 +306,7 @@ const brushOpen = () => ui.brushColumn ? !S.limitPanel : S.brushPanel;
 // ---- the toolbar: the picked layer's tools, the brush size, what the tool does, and the map tools at the right end ----
 function toolButton(id) {
   const b = TOOL_BUTTONS[id], tip = b.name + ': ' + b.tip;
-  return `<button class="tool" data-tb="${id}" title="${esc(tip)}" aria-label="${esc(b.name)}"><img alt="" src="${iconURL(ICONS[TOOL_ICON[id]])}"></button>`;
+  return `<button class="tool" data-tb="${id}" title="${esc(tip)}" aria-label="${esc(b.name)}"><img alt="" src="${spriteURL('TOOL_' + TOOL_ICON[id])}"></button>`;
 }
 function renderToolbar() {
   const ids = S.setup >= 0 ? [] : JSON.parse(E.layerTools()), pixels = S.setup < 0 && !S.vector, tb = $('toolbar');
@@ -226,7 +353,7 @@ function listRows(both) {
     for (let st = 0; st < STEPS.length; st++) {
       out.push({ sec, step: st });
       if (!ui.showAll && (sec !== ui.openSection || st !== ui.openStep)) continue;
-      ENTRIES.forEach((e, i) => { if (e.sky === (sec === 2) && e.step === st) out.push({ sec, step: st, entry: i }); });
+      ENTRIES.forEach((e, i) => { if (inDim(e) && e.sky === (sec === 2) && e.step === st) out.push({ sec, step: st, entry: i }); });
     }
   }
   return out;
@@ -245,14 +372,20 @@ function renderLeft() {
     if (S.setup < 0) ui.openStep = cur.step;
   }
   const bodyH = Math.round(left.offsetHeight / G), w = Math.round(left.offsetWidth / G);
-  const foot = 13, room = bodyH - 3 - 2 - foot;
+  // On the shortest windows the tabs and the foot give up a few pixels, so the longest step still fits.
+  const low = bodyH < 190, tabH = low ? 12 : 16, foot = low ? 11 : 13, gap = low ? 1 : 2, room = bodyH - 3 - tabH - gap - 2 - foot;
+  renderDimTabs(w - 4, tabH, gap);
+  $('lfoot').style.height = (foot - 1) * G + 'px';
   let longest = 0;
-  for (let st = 0; st < STEPS.length; st++) longest = Math.max(longest, ENTRIES.filter(e => !e.sky && e.step === st).length);
+  for (let st = 0; st < STEPS.length; st++) longest = Math.max(longest, ENTRIES.filter(e => inDim(e) && !e.sky && e.step === st).length);
   // Rows as tall as fits both worlds with the longest step open; else the other world folds to its header.
   const full = 3 + 2 * STEPS.length + longest;
   let rowH = 11;
   for (let h = 13; h >= 11; h--) if (full * h + 3 <= room) { rowH = h; break; }
-  const rows = listRows(full * rowH + 3 <= room), fit = Math.max(1, Math.floor((room - 3) / rowH)), scrolls = rows.length > fit;
+  const rows = listRows(full * rowH + 3 <= room);
+  // A tight fit on the shortest windows: 9 is the game's own line height.
+  if (!ui.showAll && rows.length * rowH + 3 > room) for (let hh = 10; hh >= 9; hh--) if (rows.length * hh + 3 <= room) { rowH = hh; break; }
+  const fit = Math.max(1, Math.floor((room - 3) / rowH)), scrolls = rows.length > fit;
   ui.layerMax = Math.max(0, rows.length - fit);
   ui.layerScroll = ui.layerScroll || 0;
   if (reveal && scrolls) rows.forEach((r, i) => {
@@ -270,19 +403,20 @@ function renderLeft() {
       const e = r.entry !== undefined ? ENTRIES[r.entry] : null, p = e ? null : SETUP_PAGES[r.page];
       const on = (e ? 'e' + r.entry : 'p' + r.page) === sel, paint = e && S.painted[r.entry];
       h += `<button class="lrow${on ? ' on' : ''}" ${e ? `data-entry="${r.entry}"` : `data-page="${r.page}"`} title="${esc(e ? e.tip + (paint ? ' (has paint)' : '') : p[2])}">` +
-        (paint ? '<i class="dot"></i>' : '') + `<i class="sw" style="background:${hex(e ? e.color : p[1])}"></i><span class="t">${esc(e ? e.name : p[0])}</span></button>`;
+        (paint ? '<i class="dot"></i>' : '') + `<span class="pic">${spriteImg(layerPicture(e, r.page))}</span><span class="t">${esc(e ? e.name : p[0])}</span></button>`;
       continue;
     }
     if (r.step < 0) { // a section: a dark band, blue for the sky
       const open = ui.showAll || i + 1 < rows.length && rows[i + 1].sec === r.sec;
-      h += `<button class="lsec${r.sec === 2 ? ' sky' : ''}${open ? ' open' : ''}" data-sec="${r.sec}" title="${esc(['Set up: start from a template or a picture, and what counts for the whole map',
+      h += `<button class="lsec${open ? ' open' : ''}" data-sec="${r.sec}" style="--band:var(--band${r.sec === 0 ? 0 : 2 * S.dim + r.sec})" title="${esc(['Set up: start from a template or a picture, and what counts for the whole map',
         'Ground: the land itself, in the order it is best painted (L jumps to the sky and back)',
-        'Sky: islands that float above the ground, painted in the same steps (L jumps to the ground and back)'][r.sec])}"><span class="t">${SECTIONS[r.sec]}</span>${open ? '' : '<b>+</b>'}</button>`;
+        nether() ? 'Islands that hang in the open space between floor and roof, painted in the same steps (L jumps to the ground and back)'
+          : 'Sky: islands that float above the ground, painted in the same steps (L jumps to the ground and back)'][r.sec])}"><span class="t">${SECTIONS[S.dim][r.sec]}</span>${open ? '' : '<b>+</b>'}</button>`;
       continue;
     }
     const open = ui.showAll || r.sec === ui.openSection && r.step === ui.openStep;
     const holds = S.setup < 0 && S.sky === (r.sec === 2) && cur.step === r.step;
-    const mine = ENTRIES.map((e, k) => [e, k]).filter(([e]) => e.sky === (r.sec === 2) && e.step === r.step);
+    const mine = ENTRIES.map((e, k) => [e, k]).filter(([e]) => inDim(e) && e.sky === (r.sec === 2) && e.step === r.step);
     const any = mine.some(([, k]) => S.painted[k]);
     h += `<button class="lstep${holds && !open ? ' holds' : ''}" data-sec="${r.sec}" data-step="${r.step}" title="${esc(STEPS[r.step] + ' (' + (r.step + 1) + '): ' +
       mine.map(([e]) => e.name).join(', ') + (any && !open ? '. The dot: something is painted' : ''))}"><b>${r.step + 1}</b><span class="t">${STEPS[r.step]}</span>` +
@@ -290,6 +424,9 @@ function renderLeft() {
   }
   const lr = $('lrows');
   lr.style.setProperty('--rh', rowH * G + 'px'); lr.style.setProperty('--ty', ty * G + 'px'); lr.style.width = x1w * G + 'px';
+  // Where the list leaves room, a piece of the world being painted.
+  const [, , scW, scH] = SPRITES[DIM_SCENES[S.dim]], shown = Math.min(rows.length - ui.layerScroll, fit), spare = room - 3 - shown * rowH;
+  if (!scrolls && spare > scH) h += `<span class="scene" style="top:${(shown * rowH + Math.floor((spare - scH) / 2)) * G}px;left:${Math.floor((w - 4 - scW) / 2) * G}px">${spriteImg(DIM_SCENES[S.dim])}</span>`;
   if (lr.dataset.h !== h) { lr.dataset.h = h; lr.innerHTML = h; }
   const bar = $('lbar');
   bar.hidden = !scrolls;
@@ -301,6 +438,49 @@ function renderLeft() {
   }
   bind('lfoot', ui.showAll ? 'Show one step' : 'Show all layers');
   $('lfoot').title = ui.showAll ? 'Fold the list again: only the step you work on is open' : 'Unfold every step of both worlds (the list then scrolls)';
+}
+
+/** The worlds of the painting, each with a canvas of its own: Overworld, Nether, End (PainterScreen.dimensionTabs). */
+function renderDimTabs(w, tabH, gap) {
+  const el = $('dtabs'), tw = Math.floor((w - 2 * 2) / 3);
+  let h = '';
+  for (let i = 0; i < 3; i++) {
+    const on = S.dim === i, ww = i === 2 ? w - 2 * (tw + 2) : tw, named = textW(DIMS[i]) + 12 + 3 + 6 <= ww;
+    // As drawn in game, from the tab's corner (less its 1 pixel outline): the block at cx + 1, the name at cx + 15; pressed, both 1 lower.
+    const cw = named ? 15 + textW(DIMS[i]) : 12, cx = Math.floor((ww - cw) / 2), dy = on ? 1 : 0, at = (x, y) => `left:${(x - 1) * G}px;top:${(y - 1) * G}px`;
+    h += `<button class="dtab${on ? ' on' : ''}" data-dim="${i}" style="width:${ww * G}px" title="${esc(DIMS[i] + (on ? ': what you are painting now' : ': paint this world, on a canvas of its own')
+      + (S.dimPaint[i] ? ' (has paint)' : '') + '. U goes to the next one')}">${spriteImg(DIM_ICONS[i]).replace('style="', `style="${at(cx + 1, tabH > 12 ? 3 + dy : 1)};`)}` +
+      `${named ? `<span class="t" style="${at(cx + 15, Math.floor((tabH - 8) / 2) + dy)}">${DIMS[i]}</span>` : ''}${!on && S.dimPaint[i] ? '<i class="dot"></i>' : ''}</button>`;
+  }
+  el.style.height = tabH * G + 'px'; el.style.marginBottom = gap * G + 'px';
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+}
+
+/** The picture before a row of the list (PainterScreen.layerPicture). */
+function layerPicture(e, page) {
+  if (!e) return ['TEMPLATES', 'IMAGES', 'MAP'][page];
+  const hot = nether();
+  switch (e.view) {
+    case V.WATER: return e.mode === 1 ? 'VOID' : e.sky ? (hot ? 'ISLAND_LAVA' : 'ISLAND_LAKE') : hot ? 'LAVA' : 'WATER';
+    case V.HEIGHT: return e.mode === 1 ? (hot && !e.sky ? 'ROOF' : 'DEPTH') : e.sky || S.dim === 2 ? 'ISLAND' : 'HEIGHT';
+    case V.CLIFFS: return e.mode === 1 ? 'ARCH' : e.mode === 2 ? 'SCULPT' : 'CLIFFS';
+    case V.ROADS: return [hot ? 'LAVA_RIVER' : 'RIVER', 'VILLAGE', 'SPAWN', 'SIGN', 'STRUCTURE', 'ARENA'][e.mode - 1] || 'ROAD';
+    case V.SHORE: return 'COAST';
+    case V.BIOMES: return 'BIOMES';
+    case V.FLOOR: return 'GROUND';
+    case V.COVER_DEPTH: return 'SOIL';
+    case V.TREES: return 'TREES';
+    case V.TREE_TYPE: return 'TREE_TYPE';
+    case V.FROST: return 'FROST';
+    case V.REGIONS: return 'REGION';
+    case V.ORES: return 'ORE';
+    case V.CAVES: return 'CAVE';
+    case V.CAVE_SIZE: return 'CAVE_SIZE';
+    case V.CAVE_BIOME: return 'CAVE_BIOME';
+    case V.CAVERNS: return 'CAVERN';
+    case V.CHASMS: return 'CHASM';
+  }
+  return 'BIOMES';
 }
 
 /** A section header clicked (PainterScreen.openSectionRow). */
@@ -363,8 +543,8 @@ function buttonPair(pw, a, b) {
 function renderPanel() {
   const p = $('panel'), pw = Math.round($('right').offsetWidth / G), cur = ENTRIES[S.entry];
   const toolPanel = S.setup < 0 && (S.tool === T.SELECT || S.tool === T.STAMP);
-  let crumb = S.setup >= 0 ? 'Set up' : toolPanel ? 'Tool' : (S.sky ? 'Sky islands' : 'Ground') + ' > ' + STEPS[cur.step];
-  if (textW(crumb) > pw - 12) crumb = (S.sky ? 'Sky' : 'Ground') + ' > ' + STEPS[cur.step];
+  let crumb = S.setup >= 0 ? 'Set up' : toolPanel ? 'Tool' : level(false) + ' > ' + STEPS[cur.step];
+  if (textW(crumb) > pw - 12) crumb = level(true) + ' > ' + STEPS[cur.step];
   if (textW(crumb) > pw - 12) crumb = STEPS[cur.step];
   const name = S.setup >= 0 ? SETUP_PAGES[S.setup][0] : S.tool === T.SELECT ? 'Select' : S.tool === T.STAMP ? 'Stamp' : cur.name;
   let h;
@@ -431,12 +611,22 @@ function layerPanel(pw) {
   switch (S.view) {
     case V.BIOMES: return biomePanel(pw);
     case V.FLOOR: return `<input class="search" id="q" placeholder="Search..." value="${esc(ui.blockQuery)}"><div class="list" id="list"></div>`;
-    case V.HEIGHT: return S.sky ? islandPanel(pw) : heightPanel(pw);
+    case V.HEIGHT: return S.sky || S.second ? islandPanel(pw) : heightPanel(pw);
+    case V.CAVE_BIOME: return `<input class="search" id="q" placeholder="Search..." value="${esc(ui.caveQuery || '')}"><div class="list" id="list"></div>` +
+      help(S.sky ? "The biome of the caves inside the islands, from 10 blocks below their tops. Eraser = the island's own."
+        : "The biome of everything from 10 blocks below the ground: its plants, blocks, mobs, mist and music. The surface keeps its own. Eraser = the game's.");
     case V.WATER:
-      if (S.sky) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lake', WATER, 'Paint a lake on an island')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: dry island ground')}</div>` +
-        help("A lake lies level, a block below the ground around it, with banks that hold it in. Within 40 blocks of the island's edge it spills over as a waterfall.");
+      if (S.sky) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lake', nether() ? LAVA : WATER, nether() ? 'Paint a lava lake on an island' : 'Paint a lake on an island')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: dry island ground')}</div>` +
+        help("A lake lies level, a block below the ground around it, with banks that hold it in. Within 40 blocks of the island's edge it spills over as a " + (nether() ? 'lavafall.' : 'waterfall.'));
       if (S.voidMode) return `<div class="grid2 tg">${toggleBtn('data-water="2"', 'Void', VOIDC, 'Paint void: nothing at all generates there')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: fills void back in')}</div>` +
-        help('Void leaves nothing at all: the land around it ends in island edges with rocky undersides. Eraser = back to normal.');
+        help(S.dim === 2 ? (S.arena.free
+          ? 'Void takes land away, the game\'s own islands and End cities on it too, and cuts holes in the dragon\'s arena. Its middle and its pillars always stand. Eraser = back to normal.'
+          : 'Void takes land away, the game\'s own islands and End cities on it too. The dragon\'s island in the middle stays, unless the ground of the Dragon arena is set to "As I paint it". Eraser = back to normal.')
+          : 'Void leaves nothing at all: the land around it ends in island edges with rocky undersides. Eraser = back to normal.');
+      if (nether()) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lava', LAVA, 'Paint lava: lakes and the lava sea, level with Y ' + (S.sea - 1))}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: lifts ground out of the lava')}
+        ${toggleBtn('data-water="4"', 'Dry', DRY, 'Dry basin: ground below the lava sea stays dry, the lava does not pour in')}</div>
+        <div class="lbl">Fill tool</div><div class="grid2 tg">${toggleBtn('data-basin="false"', 'Area', 0xF4E8D2, 'Fill paints the connected area of the same paint')}${toggleBtn('data-basin="true"', 'Basin', LAVA, "Flood basin: Fill pours lava into all connected painted ground below the lava sea's level")}</div>` +
+        help('Water boils away in the Nether, so its seas and lakes are lava. Lava carves its bed, Land lifts ground out of it, Dry keeps a low basin empty.');
       return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Water', WATER, 'Paint water: lakes and seas')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: lifts ground out of the water')}
         ${toggleBtn('data-water="3"', 'Lava', LAVA, 'Paint lava: lakes and seas of lava on a scorched basalt bed. Painted on high ground (a crater, a mountain hollow) it becomes a pool at the level of its rim')}
         ${toggleBtn('data-water="4"', 'Dry', DRY, 'Dry basin (sponge): ground below sea level stays dry, the sea does not pour in')}</div>
@@ -447,7 +637,7 @@ function layerPanel(pw) {
         <div class="grid3 presets3">${[[0, 'None'], [1000, '100%'], [3000, 'Lush']].map(([v, l]) => sbtn(`data-tree="${v}"`, l, v / 10 + '%')).join('')}</div>` +
         help("Thins or thickens each biome's own trees, modded ones too. Eraser = biome default.");
     case V.ORES: case V.CAVES: case V.CAVE_SIZE: case V.CAVERNS: case V.CHASMS: return amountPanel();
-    case V.CLIFFS: return cliffPanel(pw);
+    case V.CLIFFS: return S.sculptMode ? sculptPanel() : cliffPanel(pw);
     case V.FROST:
       return `<div class="stack tg">${[[1, 'Frost', 'A snow cover on the ground and the trees, and ice on still water'], [2, 'Deep snow', 'Drifts of deep snow (2 to 5 layers) and ice'],
         [0, 'Thaw', 'No snow or ice at all, even in a snowy biome']].map(([v, l, tip]) => toggleBtn(`data-frost="${v}"`, l, frostColor(v), tip)).join('')}</div>` +
@@ -488,22 +678,26 @@ function shapingRows() {
   if (S.tool === T.FLATTEN) h += `<div class="grid3 flat">${[['Level', 'Flatten both ways: fill hollows and cut bumps'], ['Raise', 'Raise only: fill hollows up to the height, never cut'],
     ['Lower', 'Lower only: cut bumps down to the height, never fill']].map(([l, tip], i) => sbtn(`data-set="flatten" data-v="${i}" data-flat="${i}"`, l, tip)).join('')}</div>`;
   h += setting('st', 1, 16, 1, 'Strength: blocks each dab of Raise, Lower or Flatten moves at the brush\'s highest point', 'strength');
-  if (!S.thickness) h += setting('er', 1, MAX_EROSION, 1, 'How much rain falls: light weathering to deep gullies', 'erosion');
+  if (!S.second) h += setting('er', 1, MAX_EROSION, 1, 'How much rain falls: light weathering to deep gullies', 'erosion');
   return h;
 }
 function heightPanel(pw) {
   return `<div class="hrow"><span class="val" id="hY"></span><span class="soft" id="hSea"></span></div>
-    ${slider('hS', S.minY, S.heightLimit, 1, Math.min(S.height, S.heightLimit), 'The height the Brush and Fill paint, up to the height limit (set in Map & edges)')}
+    ${slider('hS', S.bottomFor, S.topFor, 1, S.heightPaint, 'The height the Brush and Fill paint, up to the height limit (set in Map & edges)')}
     ${nudge('data-dh')}${shapingRows()}${whole()}` +
     buttonPair(pw, ['id="erAll"', 'Erode all', 'Erode all painted height at once (one undo step)'], ['id="fromBiomes"', 'From biomes', FROM_BIOMES_TIP]) +
-    help('Brush sets an exact height. Raise and Lower push it, Smooth evens it out, Erode weathers it. Unpainted land stays vanilla.');
+    help(S.dim === 2 ? 'Brush where land should float: its top height. Raise and Lower push it, Smooth evens it out, Erode weathers it. Eraser removes land.'
+      : 'Brush sets an exact height. Raise and Lower push it, Smooth evens it out, Erode weathers it. Unpainted land stays vanilla.');
 }
+/** Island tops, their thickness, the Nether's roof and the End's land depth (PainterScreen.islandShapePanel). */
 function islandPanel() {
-  const thick = S.thickness;
-  return `<div class="val" id="iV"></div>${thick ? slider('iS', 4, 160, 1, S.thicknessValue, 'How deep the Brush and Fill make islands hang')
-    : slider('iS', S.minY, S.maxY, 1, S.skyHeight, 'How high the top of the island is that the Brush and Fill paint')}${nudge('data-di')}${shapingRows()}` +
-    (thick ? '' : whole() + '<button id="erAll" title="Erode all island tops at once (one undo step)">Erode all</button>') +
-    help(thick ? 'Thick islands hang deep in a rocky cone; thin ones are flat rafts. Unpainted: 40 blocks.'
+  const roof = !S.sky && S.second && nether(), thick = S.thickness && !roof;
+  return `<div class="val" id="iV"></div>${slider('iS', S.bottomFor, S.topFor, 1, S.heightPaint, roof ? 'How high the roof hangs that the Brush and Fill paint'
+    : thick ? 'How deep the Brush and Fill make ' + (S.sky ? 'islands' : 'land') + ' hang' : 'How high the top of the island is that the Brush and Fill paint')}${nudge('data-di')}${shapingRows()}` +
+    (thick || roof ? '' : whole() + '<button id="erAll" title="Erode all island tops at once (one undo step)">Erode all</button>') +
+    help(roof ? 'The roof hangs at about Y 106 by itself. Paint it low for tunnels, high for great halls. Painted down to the floor it becomes solid rock: a wall. The bedrock on top always stays.'
+      : thick && !S.sky ? 'Thick land hangs deep in a rocky cone; thin land is a flat raft. Unpainted: 40 blocks.'
+      : thick ? 'Thick islands hang deep in a rocky cone; thin ones are flat rafts. Unpainted: 40 blocks.'
       : 'Brush where an island should float: its top height. Raise a mountain on it, Lower a valley. Eraser removes island.');
 }
 
@@ -546,9 +740,130 @@ function archColor(id) {
   return { 'minecraft:sandstone': 0xE3D39A, 'minecraft:red_sandstone': 0xC0662A, 'minecraft:terracotta': 0x9A5A41, 'minecraft:deepslate': 0x4D4D52, 'minecraft:calcite': 0xE6E6E0 }[id] ?? 0x8F8F8F;
 }
 
+const searchList = (q, cls) => `<input class="search" id="q" placeholder="Search..." value="${esc(q || '')}"><div class="list${cls ? ' ' + cls : ''}" id="list"></div>`;
+const chestsBtn = (none, tip) => `<button id="chests" title="${esc(tip)}">${esc('Chests: ' + (lootNow() ? E.lootName(lootNow()) : none))}</button>`;
+/** The loot tables for the village, building or structure in hand or picked (PainterScreen.lootPanel). */
+function lootPanel() {
+  const village = S.roadsMode === 2, building = !village && S.lootOfBuilding;
+  return `<div class="cnt soft">Chest loot</div>${searchList(ui.lootQuery)}
+    <button id="lootMine" title="Make your own loot tables, or change what the game's hold in the whole world">My tables...</button>
+    <button id="lootBack" title="${village ? 'Back to the village' : building ? 'Back to the building' : 'Back to the structure'}">Back</button>`;
+}
+/** Roads, for drawing (Road, Route) or for the one picked with Change road (PlacePanels.roadPanel). */
+function roadPanel() {
+  const sel = S.tool === T.RESTYLE ? S.pickedRoad : null;
+  if (S.tool === T.RESTYLE && !sel) return help('Click a road on the map to change its style or its width. Drag a node to bend it.');
+  const all = S.roads + S.rivers + S.lavaRivers;
+  let h = `<div class="val" id="rdV"></div>${slider('rd', 1, ROAD_MAX, 1, sel ? sel.width : S.roadWidth)}`;
+  if (!sel) {
+    h += snapToggle();
+    if (S.tool !== T.ROUTE) h += toggleBtn('id="hairT"', S.switchbacks ? 'Hairpins: on' : 'Hairpins: off', ACCENT, 'Roads drawn straight up a steep slope wind up it in hairpin bends (1 in 8 at most); gentle parts stay as drawn. Roads through a hill they cannot climb get a tunnel by themselves.', S.switchbacks);
+  }
+  h += `<button id="styleEdit" title="Make a style of your own: mixed paving, lamps, hedges, trees, bridges and tunnels">Edit style</button>`;
+  if (sel) h += `<button id="styleAll"${all > 1 ? '' : ' disabled'} title="Every road here gets this style. Their widths stay. Ctrl+Z takes it back">Use for all roads</button>
+    <button id="roadRemove" title="Delete this road (Ctrl+Z brings it back)">Remove</button>`;
+  else h += `<button id="connect" title="Roads between all villages here, found by themselves: round mountains, over a bridge where that is shorter">Connect villages</button>`;
+  return h + `<div class="lbl">Style</div>` + searchList(ui.roadQuery);
+}
+/** The width of a river that is there already (PlacePanels.riverPanel). */
+function riverRestylePanel() {
+  const sel = S.pickedRoad;
+  if (!sel || !sel.river) return help('Click a river on the map to change its width. Drag a node to bend it.');
+  return `<div class="val">${sel.width} blocks</div>${slider('rw', 3, ROAD_MAX, 1, sel.width)}
+    <button id="roadRemove" title="Delete this river (Ctrl+Z brings it back)">Remove</button>` + help('The width at its source. It grows on the way down.');
+}
+/** Villages: the game's or your own, then the settings of the next one or the picked one (PlacePanels.villagePanel). */
+function villagePanel(pw) {
+  const v = S.village, bw = Math.floor((pw - 16) / 2);
+  let h = `<div class="cnt soft">${S.villages} placed</div><div class="grid2 tabs">${sbtn('data-vown="false"', 'Game', 'The villages of the game and of your mods, as they build them')}${sbtn('data-vown="true"', 'Own', 'Villages of your own making: which houses, how many, the layout, the streets, a wall')}</div>`;
+  if (!S.villageOwn) {
+    h += searchList(ui.villageQuery, 'vlist') + chestsBtn('as usual', 'Loot for all chests of this village, instead of their own: a table you made, or any of the game or a mod');
+    if (v.picked) h += `<button id="vRemove" title="Delete it (Ctrl+Z brings it back)">Remove</button>`;
+    return h + help(S.sky ? 'Click on an island to place a village there. It needs an island about 200 blocks across. Click one to change it, drag it to move it.'
+      : 'Click the map to place a village. Click one to change it, drag it to move it, the eraser removes it.');
+  }
+  h += searchList(ui.villageQuery, 'vlist') + `<button id="vEdit"${v.hasType ? '' : ' disabled'} title="The village maker: which houses and how many of each, the middle, the streets, the wall and the people">Edit houses</button>`;
+  const widest = Math.max(...LAYOUTS.map(([l]) => textW(l) + 6)), per = Math.max(1, Math.min(3, Math.floor((pw - 10) / (widest + 2))));
+  h += `<div class="vlay" style="--per:${per}">${LAYOUTS.map(([l, tip], i) => sbtn(`data-vlayout="${i}"`, l, tip)).join('')}</div>
+    <div class="hl" id="vhV"></div><input type="range" id="vh" min="0" max="1000" step="1" value="${Math.round(houseSlider(v.houses) * 1000)}" title="How many houses, as far as the land has room: a hamlet of 1 to a town of ${MAX_HOUSES}">
+    <div class="hl" id="vgV"></div>${slider('vg', 0, MAX_GAP, 1, v.gap, 'Room between one house and the next')}` +
+    chestsBtn('as usual', 'Loot for the chests in all its houses, instead of their own: a table you made, or any of the game or a mod');
+  if (v.own) h += `<button id="vVariation" title="The same village laid out in another way">Another variation</button>
+    <button id="vApart"${v.fit > 0 ? '' : ' disabled'} title="Its houses become buildings and its streets become roads, so you can move, turn and swap each one. The village stops laying itself out, and has no wall or villagers of its own then">Take apart</button>
+    <button id="vRemove" title="Delete it (Ctrl+Z brings it back)">Remove</button>`;
+  return h + help(v.own && v.planEmpty ? v.layout === 4 ? 'No house fits: this layout needs a road of yours that passes the marker.' : 'No house fits here: the land is too steep, too wet or too full.'
+    : !v.own ? 'Pick a village to start from, then click the map. The houses stand where the map shows them.' : 'The houses stand where the map shows them. Drag the village to move it.');
+}
+/** Scatter many's rows: the dimension's structures, or the own buildings that can be used (ScatterPanel.draw). */
+function scatterRows() {
+  return S.structureGameTab ? dimList('structures').map(([id, n, c]) => [id, n, c])
+    : JSON.parse(E.buildings()).filter(b => !b.bad).map(b => [b.id, b.name, b.color]);
+}
+function scatterShown() {
+  const qq = (S.structureGameTab ? ui.structureQuery || '' : ui.buildingQuery || '').trim().toLowerCase();
+  const rows = scatterRows();
+  return qq ? rows.filter(([id, n]) => n.toLowerCase().includes(qq) || id.includes(qq)) : rows;
+}
+/** Scatter many: tick what to spread, how dense, then Scatter (ScatterPanel). */
+function scatterPanel(pw) {
+  const game = S.structureGameTab, half = Math.floor((pw - 16) / 2);
+  return `<div class="cnt soft" id="scN"></div><div class="grid2 tabs">${sbtn('data-stab="false"', 'Buildings', 'Your own buildings: .nbt, .schem and .litematic files')}${sbtn('data-stab="true"', 'Game', 'Structures of the game: villages, temples, ruins')}</div>
+    ${searchList(game ? ui.structureQuery : ui.buildingQuery, 'ticks')}
+    <div class="grid2"><button id="scAll" title="Tick everything in the list (with a search: only what it found)">All</button><button id="scNone" title="Untick everything in the list (with a search: only what it found)">None</button></div>
+    <div class="hl" id="scV"></div><input type="range" id="scS" min="0" max="1000" step="1" value="${S.scatterSlider}" title="How many: further right is denser. The game itself builds about 1 per 400 x 400 blocks. Big ones need more room, so there can be fewer">
+    ${game ? toggleBtn('id="scBiomes"', 'Match biomes', 0x8FB36A, 'On: each structure only where the game or its mod has it, such as igloos in the snow. Off: any structure in any biome. Ships and sea ruins stay in the water either way', S.scatterBiomes) : ''}
+    <button id="scGo" class="go"></button>
+    <div class="grid2"><button id="scShuffle" title="Take the last scatter away and spread anew with the settings above. What you moved or changed since stays">Shuffle</button><button id="scClear" title="Take the last scatter away. What you moved or changed since stays">Clear</button></div>
+    <button id="scBack" title="Back to placing them one by one">Back</button>` + help(S.scatterHelp);
+}
+function fillTicks() {
+  const list = $('list'); if (!list || !list.classList.contains('ticks')) return false;
+  const rows = scatterShown(), all = scatterRows(), on = E.scatterTicked(all.map(r => r[0]).join('\n'));
+  const tick = {}; all.forEach((r, i) => { tick[r[0]] = on[i] === '1'; });
+  const key = JSON.stringify([rows.map(r => r[0]), on]);
+  if (list.dataset.k !== key) {
+    list.dataset.k = key;
+    list.innerHTML = rows.length ? rows.map(([id, n, c]) => `<button class="row tick${tick[id] ? ' on' : ''}" data-tick="${esc(id)}" title="${esc(id)}"><i class="box"></i>` +
+      `<i class="sw" style="background:${hex(c)}"></i><span class="t">${esc(n)}</span></button>`).join('') : '<div class="soft empty">Nothing found</div>';
+  }
+  const n = all.filter(r => tick[r[0]]).length, pw = Math.round($('right').offsetWidth / G);
+  let count = n + ' ticked'; if (textW(count) > pw - 18 - textW('Structures')) count = String(n);
+  bind('scN', count);
+  const sp = S.scatterSpacing; let every = '1 per ' + sp + ' x ' + sp + ' blocks';
+  if (textW(every) > pw - 12) every = '1 per ' + sp + ' x ' + sp; if (textW(every) > pw - 12) every = 'Every ' + sp;
+  bind('scV', every);
+  const go = $('scGo'); if (go) { go.textContent = 'Scatter'; go.disabled = !n; go.title = !n ? 'Tick at least one in the list'
+    : 'Spread the ticked ones over ' + (S.sky ? 'the islands' : 'the painted land') + '. They keep off roads, rivers, villages and each other. Ctrl+Z undoes it'; }
+  const sh = $('scShuffle'); if (sh) sh.disabled = !S.scatterLeft || !n;
+  const cl = $('scClear'); if (cl) cl.disabled = !S.scatterLeft;
+  for (const id of ['scAll', 'scNone']) { const b = $(id); if (b) b.disabled = !rows.length; }
+  const bb = $('scBiomes'); if (bb) bb.classList.toggle('on', S.scatterBiomes);
+  return true;
+}
+
+/** The dragon fight of the End (PainterScreen.arenaPanel). */
+function arenaPanel(pw) {
+  const a = S.arena, iw = pw - 12, crystals = a.crystals + (a.crystals === 1 ? ' crystal' : ' crystals'), caged = ', ' + a.caged + ' caged';
+  return `<div class="val">${esc(a.label)}</div><div class="soft">${a.pillars + (a.pillars === 1 ? ' pillar' : ' pillars')}</div>
+    <div class="soft">${esc(textW(crystals + caged) <= iw ? crystals + caged : crystals)}</div><div class="soft">${esc(a.ground)}</div>
+    <button id="arenaChange" title="Move, add and take away pillars, or start from a ready-made arena">Change</button>
+    ${a.set ? '<button id="arenaRemove" title="Back to the game\'s own arena">Remove</button>' : ''}` +
+    help('Click the map or Change to set up the fight. Calling the dragon back brings these pillars up again.');
+}
+/** The 3D sculpting row: a way into the 3D view, and what there is so far (PainterScreen.sculptPanel). */
+function sculptPanel() {
+  const n = S.sculpts;
+  return `<button id="sculptOpen" class="first18" title="Sculpt in the 3D view, around the middle of the map view">Open 3D view</button>
+    <div class="val">${n === 0 ? 'Nothing yet' : n === 1 ? '1 shape' : n + ' shapes'}</div>
+    ${n ? '<button id="sculptClear" title="Take all sculpting away (Ctrl+Z brings it back)">Remove all</button>' : ''}` +
+    help('Click the map to open the 3D view there. Carve caves, tunnels and overhangs, or build hills, pillars and rock bridges by hand. The world gets exactly the shapes you see.');
+}
+
 function roadsPanel(pw) {
+  if (S.lootPicker && (S.roadsMode === 2 || S.roadsMode === 5)) return lootPanel();
   switch (S.roadsMode) {
-    case 5: return structurePanel(pw);
+    case 6: return arenaPanel(pw);
+    case 5: return S.scatterOpen ? scatterPanel(pw) : structurePanel(pw);
     case 4: {
       const sel = S.selection;
       let h = '';
@@ -567,23 +882,20 @@ function roadsPanel(pw) {
       help(S.sky ? 'Click on an island: players first appear on its top, on the nearest safe block.'
         : !S.spawn ? 'Click where players should first appear. Unset, they start on painted land near the middle.'
           : 'Click to move it. Players appear on the nearest safe block: dry land, never in water or on leaves.');
-    case 2: return `<div class="val" id="vlV"></div>` + help(S.sky
-      ? 'Click on an island to place a village there. It needs an island about 200 blocks across. Eraser removes one.'
-      : 'Click to place a village. Eraser removes one. Its style follows the biome: desert, snowy, taiga, savanna or plains, modded villages too.');
+    case 2: return villagePanel(pw);
     case 1: {
+      if (S.tool === T.RESTYLE) return riverRestylePanel();
       const lava = S.lavaRiver, how = S.freehand ? 'Drag from the source ' + (lava ? 'downhill' : 'to the sea') + '; the line is smoothed into curves.'
         : 'Click from the source ' + (lava ? 'downhill' : 'to the sea') + ', double-click or Enter to finish.';
-      return `<div class="grid2 rkind">${[['false', 'Water', RIVER, 'Water river: flows downhill to the sea or into another river'],
+      return (nether() ? '' : `<div class="grid2 rkind">${[['false', 'Water', RIVER, 'Water river: flows downhill to the sea or into another river'],
         ['true', 'Lava', LAVA, 'Lava river: a shallow channel of lava stepping downhill, with scorched rock banks; no trees, villages or bridges near it']].map(([v, l, c, tip]) =>
-        `<button data-lava="${v}" title="${esc(tip)}"><i class="sw" style="background:${hex(c)}"></i><span class="t">${l}</span></button>`).join('')}</div>
+        `<button data-lava="${v}" title="${esc(tip)}"><i class="sw" style="background:${hex(c)}"></i><span class="t">${l}</span></button>`).join('')}</div>`) + `
         <div class="lbl">${lava ? 'Lava width' : 'River width'}</div><div class="val" id="rwV"></div>${slider('rw', 3, ROAD_MAX, 1, S.riverWidth)}${snapToggle()}<div class="soft" id="rvN"></div>` +
         help(lava ? how + ' Lava steps down the slope in a shallow channel with scorched rock banks. Nothing grows beside it; roads stop at it and villages keep away. End it on another lava river to join it.'
           : S.sky ? how + ' It flows downhill across the island and pours off the edge as a waterfall.'
             : how + ' End it on another river and it joins it as a tributary. ' + (S.freehand ? 'Start on a node to branch off it (Click points moves nodes).' : 'Drag a node to move it.') + ' Eraser removes one.');
     }
-    default: return `<div class="val" id="rdV"></div>${slider('rd', 1, ROAD_MAX, 1, S.roadWidth)}${snapToggle()}
-      ${toggleBtn('id="hairT"', S.switchbacks ? 'Hairpins: on' : 'Hairpins: off', ACCENT, 'Roads drawn straight up a steep slope wind up it in hairpin bends (1 in 8 at most); gentle parts stay as drawn. Roads through a hill they cannot climb get a tunnel by themselves.', S.switchbacks)}
-      <div class="lbl">Paving</div><input class="search" id="q" placeholder="Search..." value="${esc(ui.roadQuery)}"><div class="list" id="list"></div>`;
+    default: return roadPanel();
   }
 }
 const snapToggle = () => toggleBtn('id="snapT"', S.snap ? 'Snap to nodes' : 'Snapping off', ACCENT, 'Lines snap to nodes, to other lines (adding a junction), to villages and the spawn point. N switches it; hold Alt to skip it once', S.snap);
@@ -600,10 +912,13 @@ function structurePanel(pw) {
   if (!game) h += buttonPair(pw, ['id="bAdd"', 'Add files...', 'Your building library, kept in this browser: add .nbt, .schem or .litematic files (or drop them on this page)'],
     ['id="bDel"', 'Delete', 'Take the picked building file out of your library (buildings already placed stay in the painting)']);
   else h += `<button id="rsCycle" title="${esc(randomTip(S.randomStructures) + '. Click for the next choice (also under Map & edges)')}">${esc(randomOnes(pw))}</button>`;
+  h = h.replace('<div class="list" id="list"></div>', `<div class="list" id="list"></div><button id="scatterOpen" title="${game ? 'Fill the map with structures at random: which ones, how many, and whether they keep to their own biomes' : 'Fill the map with your buildings at random: which ones and how many'}">Scatter many</button>`);
   h += `<div class="lbl">${sel ? 'Selected' : 'Next one'}</div>
     <button id="pTurn" title="${building ? 'Turn it a quarter clockwise' : 'Turn it a quarter clockwise (structures that pick their own turn may ignore it)'}"></button>`;
   if (building) h += `<div class="grid2 tg">${toggleBtn('id="pMirror"', 'Mirror', ACCENT, 'Flip it front to back', S.placeMirror)}${toggleBtn('id="pLevel"', 'Level', 0x8FB36A, 'Level the ground under it into a pad that blends into the land (off: it stands on the land as it lies)', S.placeFlatten)}</div>
     <div class="hl" id="plV"></div>${slider('pl', -32, 32, 1, S.placeLift, 'Raise it, or sink it into the ground (a cellar, a ship in the sand)')}`;
+  h += chestsBtn(building ? 'as saved' : 'as usual', building ? 'Loot for its chests, barrels and shulker boxes, rolled anew for every one: a table you made, or any of the game or a mod. Chests saved with things in them keep those'
+    : 'Loot for all its chests, instead of their own: a table you made, or any of the game or a mod');
   if (sel) h += `<button id="pRemove" title="Delete it (Ctrl+Z brings it back)">Remove</button>`;
   return h + help(hlp);
 }
@@ -632,17 +947,25 @@ const RULES = [['Vanilla', 'normal Minecraft terrain, blended into yours'], ['Oc
 function mapSetup(pw) {
   const iw = pw - 12, size = sizeText(S.w * S.bpp) + ' × ' + sizeText(S.h * S.bpp);
   return `<button id="mSize" title="Painted area and detail: any width and height up to 131k blocks">${esc(textW('Size: ' + size + '...') + 4 <= iw ? 'Size: ' + size + '...' : size)}</button>
-    <div class="lbl">Outside the map</div><div class="grid2 rules">${RULES.map(([n, t], i) => `<button data-rule="${i}" title="${esc('Outside the map: ' + t)}"${i === 4 ? ' class="span2"' : ''}>${n}</button>`).join('')}</div>
-    <div class="lbl">Random structures</div><div class="grid2 rstr">${[0, 2, 1].map(i => `<button data-rs="${i}" title="${esc(randomTip(i))}"${i === 1 ? ' class="span2"' : ''}>${RANDOM_LABELS[i]}</button>`).join('')}</div>
+    <div class="lbl">Outside the map</div><div class="grid2 rules">${RULES.map((r, i) => i).filter(i => !(i === 1 && S.dim === 2)).map((i, k) => `<button data-rule="${i}" title="${esc(ruleTip(i))}"${k === 4 ? ' class="span2"' : ''}>${ruleName(i)}</button>`).join('')}</div>
+    <div class="lbl nw">Random structures</div><div class="grid2 rstr">${[0, 2, 1].map(i => `<button data-rs="${i}" title="${esc(randomTip(i))}"${i === 1 ? ' class="span2"' : ''}>${RANDOM_LABELS[i]}</button>`).join('')}</div>
     <div class="hl" id="egV"></div>${slider('eg', 0, 512, 1, Math.min(512, S.edge), 'How far past the canvas your land runs on while it blends into what lies outside, in blocks; tall edges get more room. 0 is a hard cut')}
     <div class="hl" id="hlL"></div>${slider('hl', S.minHeightLimit, S.maxY, 1, S.heightLimit, "Height limit: no tool paints land above this Y and peaks round off just under it. Vanilla's mountains reach about Y 250; up to the build limit")}
     <div class="hl" id="smV"></div>${slider('sm', 0, 100, 1, S.smooth, '0% keeps pixel steps sharp, 100% rounds hills and coasts')}
+    <button id="mLoot" title="Your own loot tables: which items, how likely, how many. For one structure or village, or in place of the game's in the whole world">${textW('Chest loot...') + 4 <= iw ? 'Chest loot...' : 'Loot...'}</button>
     <button id="mClear" class="clear" title="Erase everything and go back to Templates (Ctrl+Z brings it back)"></button>`;
 }
 
 /** As the game's Ui.fit: a button's name that is too long ends in an ellipsis instead of running out of the button. */
 const RANDOM_LABELS = ['All', 'Underground only', 'None'], RANDOM_WORDS = ['all', 'underground', 'none'];
+const ruleName = i => i === 1 && S.dim === 1 ? 'Lava sea' : RULES[i][0];
+const ruleTip = i => 'Outside the map: ' + (i === 0 && S.dim ? "the game's own " + ['Overworld', 'Nether', 'End'][S.dim] + ', blended into yours' : i === 1 && S.dim === 1 ? 'endless lava under the roof' : RULES[i][1]);
 function randomTip(r) {
+  if (S.dim === 1) return 'Random structures on painted land: ' + ['all, as in a normal Nether: fortresses, bastions, ruined portals, fossils',
+    'only fortresses and what lies hidden (fossils). No bastions or ruined portals but what you place',
+    'none but what you place. Fortresses stay in every setting: without blaze rods nobody gets to the End'][r];
+  if (S.dim === 2) return 'Random structures on painted land: ' + ['all, as in a normal End: End cities with their ships',
+    'only hidden ones of other mods. No End cities but what you place', 'none but what you place. The way home and the gateways always stay'][r];
   return 'Random structures on painted land: ' + ['all, wherever the game or a mod puts them, as in a normal world',
     'only hidden ones (mineshafts, trial chambers, ancient cities, dungeons). Nothing on the surface but what you place',
     'none but what you place. Strongholds stay in every setting: they are the way to the End'][r];
@@ -661,7 +984,7 @@ function regionPanel(pw) {
     h += `<div class="lbl">Name</div><div class="namebox"><input id="rgName" maxlength="32" placeholder="Type a name"><button id="rgDice" class="dice18" title="A random name"><i></i></button></div>
       <div class="lbl">Second line</div><input id="rgLine" class="rgline" maxlength="40" placeholder="Optional">
       <div class="rcolors">${REGION_COLORS.map(c => `<button data-rcolor="${c}" title="Colour on the map and of the name in game" style="--c:${hex(c)}"></button>`).join('')}</div>
-      <button id="rgDel" title="Delete this region (Ctrl+Z brings it back)">Delete</button>`;
+      <div class="rgrow"><button id="rgRules" title="What is different here: random structures, monsters, animals, single mobs and ores">${sel.rules ? 'Rules (' + sel.rules + ')...' : 'Rules...'}</button><button id="rgDel" title="Delete this region (Ctrl+Z brings it back)">Delete</button></div>`;
   }
   if (S.regionCount) h += `<div class="list rlist" id="rlist"></div>`;
   h += `<button id="namesBtn" title="See, add and remove the words and shapes that random names are made of">Name parts...</button>`;
@@ -708,13 +1031,14 @@ const amount = () => S.view === V.ORES ? S.ore : S.view === V.CAVES ? S.cave : S
 
 function updatePanel() {
   const pw = Math.round($('right').offsetWidth / G);
-  const at = 'Height Y ' + S.height, rel = S.height - S.sea, sea = rel < 0 ? 'sea ' + rel : 'sea +' + rel;
+  const level = ['sea ', 'lava ', 'lakes '][S.dim], at = 'Height Y ' + S.heightPaint, rel = S.heightPaint - S.sea, sea = rel < 0 ? level + rel : level + '+' + rel;
   bind('hY', at); bind('hSea', textW(at) + 6 + textW(sea) <= pw - 12 ? sea : '');
-  setVal('hS', S.height);
-  const hs = $('hS'); if (hs && +hs.max !== S.heightLimit) { hs.max = S.heightLimit; hs.value = Math.min(S.height, S.heightLimit); }
+  for (const id of ['hS', 'iS']) { const r = $(id); if (r && (+r.min !== S.bottomFor || +r.max !== S.topFor)) { r.min = S.bottomFor; r.max = S.topFor; } }
+  setVal('hS', S.heightPaint);
   setLabel('st', 'Strength ' + S.strength, S.strength); setLabel('er', 'Erosion ' + S.erosion, S.erosion);
   for (const b of document.querySelectorAll('[data-flat]')) b.classList.toggle('on', +b.dataset.flat === S.flatten);
-  bind('iV', S.thickness ? S.thicknessValue + ' blocks deep' : 'Top Y ' + S.skyHeight); setVal('iS', S.thickness ? S.thicknessValue : S.skyHeight);
+  const roofing = !S.sky && S.second && nether();
+  bind('iV', S.thickness && !roofing ? S.heightPaint + ' blocks deep' : (roofing ? 'Roof Y ' : 'Top Y ') + S.heightPaint); setVal('iS', S.heightPaint);
   for (const b of document.querySelectorAll('[data-water]')) b.classList.toggle('on', waterOn(+b.dataset.water));
   bind('trV', S.tree / 10 + '% of normal'); setVal('tr', S.tree); if ($('trSw')) $('trSw').style.background = hex(treeColor(S.tree));
   for (const b of document.querySelectorAll('[data-tree]')) b.classList.toggle('on', +b.dataset.tree === S.tree);
@@ -731,10 +1055,19 @@ function updatePanel() {
   bind('vlV', S.villages + ' placed');
   const rwt = S.riverWidth + ' blocks at the source';
   bind('rwV', textW(rwt) <= pw - 12 ? rwt : S.riverWidth + ' blocks'); setVal('rw', S.riverWidth);
-  const nr = S.lavaRiver ? S.lavaRivers : S.rivers;
+  const nr = nether() ? S.rivers + S.lavaRivers : S.lavaRiver ? S.lavaRivers : S.rivers;
   bind('rvN', nr + (S.lavaRiver ? (nr === 1 ? ' lava river' : ' lava rivers') : (nr === 1 ? ' river' : ' rivers')));
   for (const b of document.querySelectorAll('[data-lava]')) b.classList.toggle('on', (b.dataset.lava === 'true') === S.lavaRiver);
-  bind('rdV', S.roadWidth + ' blocks'); setVal('rd', S.roadWidth);
+  const rdw = S.tool === T.RESTYLE && S.pickedRoad ? S.pickedRoad.width : S.roadWidth;
+  bind('rdV', rdw + (rdw === 1 ? ' block' : ' blocks')); setVal('rd', rdw);
+  if (S.view === V.ROADS && S.roadsMode === 2) {
+    const v = S.village;
+    for (const b of document.querySelectorAll('[data-vown]')) b.classList.toggle('on', (b.dataset.vown === 'true') === S.villageOwn);
+    for (const b of document.querySelectorAll('[data-vlayout]')) b.classList.toggle('on', +b.dataset.vlayout === v.layout);
+    bind('vhV', v.fit >= 0 && v.fit < v.houses ? v.fit + ' of ' + v.houses + ' fit' : v.houses + (v.houses === 1 ? ' house' : ' houses'));
+    const vh = $('vh'); if (vh && document.activeElement !== vh) vh.value = Math.round(houseSlider(v.houses) * 1000);
+    bind('vgV', v.gap + (v.gap === 1 ? ' block' : ' blocks') + ' apart'); setVal('vg', v.gap);
+  }
   const ab = $('autoBox'); if (ab) ab.hidden = S.biomeId !== AUTO_ID;
   const be = $('bEdit');
   if (be) {
@@ -742,6 +1075,9 @@ function updatePanel() {
     be.disabled = !c; be.title = c ? 'Edit ' + c.name : 'Pick one of your custom biomes to edit it';
   }
   bind('climate', 'Climate: ' + S.climateName); bind('snV', 'Snow from Y ' + (S.sea + S.snowline)); setVal('sn', S.snowline);
+  // As in game: no climates in the End, a snow line only in the Overworld (the page has no mods, so no mods' biomes share).
+  if ($('climate')) $('climate').hidden = S.dim === 2;
+  for (const id of ['snV', 'sn']) { const e = $(id); if (e) e.hidden = S.dim !== 0; }
   for (const b of document.querySelectorAll('[data-shore]')) b.classList.toggle('on', +b.dataset.shore === S.shore);
   for (const b of document.querySelectorAll('[data-basin]')) b.classList.toggle('on', (b.dataset.basin === 'true') === S.floodBasin);
   for (const b of document.querySelectorAll('[data-frost]')) b.classList.toggle('on', +b.dataset.frost === S.frost);
@@ -780,7 +1116,7 @@ function updatePanel() {
   for (const b of document.querySelectorAll('[data-trace]')) b.classList.toggle('on', (b.dataset.trace === 'true') === !!(ui.trace && ui.trace.on));
   if (S.tool === T.SELECT) updateAreaPanel();
   updateToolPanels();
-  for (const r of document.querySelectorAll('#list .row')) r.classList.toggle('on', r.dataset.id === selectedListId());
+  if (!fillTicks()) for (const r of document.querySelectorAll('#list .row')) r.classList.toggle('on', r.dataset.id === selectedListId());
   for (const r of document.querySelectorAll('#tlist .row')) r.classList.toggle('on', +r.dataset.tkind === ui.kind);
   for (const id of ['snapT', 'hairT']) { const b = $(id); if (b) b.classList.toggle('on', id === 'snapT' ? S.snap : S.switchbacks); }
   relabel('snapT', S.snap ? 'Snap to nodes' : 'Snapping off'); relabel('hairT', S.switchbacks ? 'Hairpins: on' : 'Hairpins: off');
@@ -794,44 +1130,77 @@ function setLabel(id, text, v) { bind(id + 'V', text); setVal(id, v); }
 // The water toggles: which one is lit, as in game (Water vs Land; Void vs Land; Lake vs Land).
 function waterOn(v) {
   if (S.sky) return v === 1 ? S.water === 1 : S.water !== 1;
+  if (nether() && !S.voidMode && v === 1) return S.water === 1 || S.water === 3 && !S.floodBasin;
   if (S.voidMode) return v === 2 ? S.water === 2 : S.water !== 2;
   return S.water === v;
 }
 
 
-const selectedListId = () => S.view === V.FLOOR ? S.blockId : S.view === V.ROADS ? (S.roadsMode === 5 ? (S.structureGameTab ? S.nextStructure : S.nextBuilding) : S.roadBlock)
-  : S.view === V.TREE_TYPE ? S.treeType : S.biomeId;
+/** The open dimension's own list of the game: biomes, trees or structures (Catalog.biomes(dimension)). */
+const dimList = kind => CATALOG[kind + ['Overworld', 'Nether', 'End'][S.dim]];
+const CAVE_IDS = new Set(CATALOG.contentBiomes.filter(b => b[2]).map(b => b[0]));
+/** The cave biome list: the dimension's cave biomes, "No cave biome" (not on islands), own biomes, then the rest (PainterScreen.caveBiomes). */
+function caveBiomeItems() {
+  const own = dimList('biomes').map(([id, n]) => [id, n, biomeColor[id], '']);
+  return [...own.filter(b => CAVE_IDS.has(b[0])), ...(S.sky ? [] : [['', 'No cave biome', NO_CAVE_COLOR, '']]),
+    ...S.biomes.filter(b => b.custom).map(b => [b.id, b.name, b.color, 'custom']), ...own.filter(b => !CAVE_IDS.has(b[0]))];
+}
+
+/** A block's colour from above, as PainterScreen.topColor: grey for one without, purple for one this browser lacks. */
+const blockTop = id => { const c = CATALOG.allBlocks[id]; return c === undefined ? 0xB04CB0 : c === 0x888888 ? 0x8F8F8F : c; };
+/** The loot list: "As usual" (or "As saved" for a building), the player's tables, then the game's (PainterScreen.lootPanel). */
+function lootItems() {
+  const now = lootNow(), mine = JSON.parse(E.lootTables());
+  const out = [['', S.roadsMode === 2 || !S.lootOfBuilding ? 'As usual' : 'As saved', 0x9A8A78, ''], ...mine.map(([id, n, c]) => [id, n, c, ''])];
+  if (now && !mine.some(t => t[0] === now) && !CATALOG.loot.some(t => t[0] === now)) out.push([now, E.lootName(now), 0xF0D8C0, '']);
+  return [...out, ...CATALOG.loot.map(([id, n, c]) => [id, n, c, ''])];
+}
+const lootNow = () => S.roadsMode === 2 ? S.villageLoot : S.lootOfBuilding ? S.placeLoot : S.structureLoot;
+const selectedListId = () => S.view === V.FLOOR ? S.blockId : S.view === V.ROADS ? (S.lootPicker ? lootNow() : S.roadsMode === 2 ? (S.villageOwn ? S.village.typeRow : S.village.game)
+  : S.roadsMode === 5 ? (S.structureGameTab ? S.nextStructure : S.nextBuilding) : S.pickedRoad ? S.pickedRoad.row : S.roadRow)
+  : S.view === V.TREE_TYPE ? S.treeType : S.view === V.CAVE_BIOME ? S.caveBiome : S.biomeId;
 
 /** The entry lists of the panel (PainterScreen.entryList): rows 12 high, swatch, name, and a mod's name where there is room. */
 function fillList() {
   const tl = $('tlist');
   if (tl) { // Set up > Templates: the kinds, as long as fits (4 rows at least)
-    const kinds = tplInit().kinds;
+    const kinds = tplInit().kinds.map((k, i) => [k, i]).filter(([k]) => k.dim === S.dim);
     tl.style.flex = `0 1 ${kinds.length * 12 * G}px`;
-    tl.innerHTML = kinds.map((k, i) => `<button class="row${i === ui.kind ? ' on' : ''}" data-tkind="${i}" title="${esc('template:' + k.title + ' ' + k.description)}">` +
-      `<i class="sw" style="background:${hex(KIND_COLORS[i % KIND_COLORS.length])}"></i><span class="t">${esc(k.title)}</span></button>`).join('');
+    tl.innerHTML = kinds.map(([k, i], n) => `<button class="row${i === ui.kind ? ' on' : ''}" data-tkind="${i}" title="${esc('template:' + k.title + ' ' + k.description)}">` +
+      `<i class="sw" style="background:${hex(KIND_COLORS[n % KIND_COLORS.length])}"></i><span class="t">${esc(k.title)}</span></button>`).join('');
     return;
   }
+  if (fillTicks()) return;
   const list = $('list'); if (!list) return;
   let items, q;
   if (S.view === V.BIOMES) {
     q = ui.biomeQuery;
     const custom = S.biomes.filter(b => b.custom).map(b => [b.id, b.name, b.color, 'custom']);
-    const known = new Set(CATALOG.biomes.map(b => b[0]));
+    const known = new Set([...CATALOG.biomesOverworld, ...CATALOG.biomesNether, ...CATALOG.biomesEnd].map(b => b[0]));
     const modded = S.biomes.filter(b => !b.custom && !known.has(b.id)).map(b => [b.id, b.name, b.color, b.id.split(':')[0]]);
-    items = [[AUTO_ID, 'Auto (by height)', biomeColor[AUTO_ID], ''], ...custom, ...CATALOG.biomes.map(([id, n]) => [id, n, biomeColor[id], '']), ...modded];
+    items = [[AUTO_ID, 'Auto (by height)', biomeColor[AUTO_ID], ''], ...custom, ...dimList('biomes').map(([id, n]) => [id, n, biomeColor[id], '']), ...modded];
+  } else if (S.view === V.CAVE_BIOME) {
+    q = ui.caveQuery; items = caveBiomeItems();
   } else if (S.view === V.FLOOR) {
-    q = ui.blockQuery; items = CATALOG.blocks.map(([id, n, c]) => [id, n, c, '']);
+    q = ui.blockQuery; items = CATALOG.ground.map(([id, n, c]) => [id, n, c, '']);
   } else if (S.view === V.TREE_TYPE) {
-    q = ui.treeQuery; items = CATALOG.trees.map(([id, n]) => [id, n, treeTypeColor(id), id.startsWith('minecraft:') ? '' : id.split(':')[0]]);
+    q = ui.treeQuery; items = dimList('trees').map(([id, n]) => [id, n, treeTypeColor(id), id.startsWith('minecraft:') ? '' : id.split(':')[0]]);
   } else if (S.roadsMode === 5 && S.structureGameTab) {
-    q = ui.structureQuery || ''; items = CATALOG.structures.map(([id, n, c]) => [id, n, c, '']);
+    q = ui.structureQuery || ''; items = dimList('structures').map(([id, n, c]) => [id, n, c, '']);
   } else if (S.roadsMode === 5) {
     q = ui.buildingQuery || ''; items = JSON.parse(E.buildings()).map(b => [b.id, b.name, b.color, '', b.file]);
+  } else if (S.view === V.ROADS && S.lootPicker) {
+    q = ui.lootQuery; items = lootItems();
+  } else if (S.view === V.ROADS && S.roadsMode === 2) {
+    q = ui.villageQuery;
+    items = S.villageOwn ? [...JSON.parse(E.villageTypes()).map(([id, n, c]) => [id, n, c, '']), ...CATALOG.villages.map(([id, n, c]) => [id, n, c, ''])]
+      : [['', 'Suits the biome', 0x9ACD6B, ''], ...CATALOG.villages.map(([id, n, c]) => [id, n, c, '']), ['none', 'Only a name', 0xFFE9A8, '']];
   } else {
     q = ui.roadQuery;
-    items = [...ROAD_BLOCKS.map(id => [id, CATALOG.blockNames[id] || id, CATALOG.allBlocks[id] || 0x888888, '']),
-      ...CATALOG.blocks.filter(b => !ROAD_BLOCKS.includes(b[0])).map(([id, n, c]) => [id, n, c, ''])];
+    const paving = ROAD_BLOCKS[S.dim];
+    items = [...JSON.parse(E.roadStyles()).map(([id, n, c]) => [id, n, c, '']),
+      ...paving.filter(id => CATALOG.allBlocks[id] !== undefined).map(id => [id, CATALOG.blockNames[id] || id, blockTop(id), '']),
+      ...CATALOG.blocks.filter(b => !paving.includes(b[0])).map(([id, n, c]) => [id, n, c, ''])];
   }
   const qq = (q || '').trim().toLowerCase();
   if (qq) items = items.filter(([id, n]) => n.toLowerCase().includes(qq) || id.includes(qq));
@@ -898,6 +1267,7 @@ function bindInput() {
     const st = e.target.closest('[data-step]');
     if (st) { const sec = +st.dataset.sec, s = +st.dataset.step, was = !ui.showAll && ui.openSection === sec && ui.openStep === s;
       ui.showAll = false; ui.openSection = sec; ui.openStep = was ? -1 : s; return renderLeft(); }
+    const dt = e.target.closest('[data-dim]'); if (dt) return call(() => setv('dimension', dt.dataset.dim));
     const sc = e.target.closest('[data-sec]'); if (sc) { openSectionRow(+sc.dataset.sec); return renderLeft(); }
     if (e.target.closest('#lfoot')) { ui.showAll = !ui.showAll; ui.shownFor = null; return renderLeft(); }
   });
@@ -962,6 +1332,9 @@ function panelClick(e) {
   if (d.tkind) { ui.kind = +d.tkind; return updatePanel(); }
   if (d.lava) return call(() => setv('lavaRiver', d.lava));
   if (d.stab) { return call(() => setv('structureGameTab', d.stab)); }
+  if (d.tick !== undefined) { const on = t.closest('[data-tick]').classList.contains('on'); return call(() => setv('scatterPick', d.tick + '=' + !on)); }
+  if (d.vown) return call(() => { setv('villageOwn', d.vown); ui.villageQuery = ''; });
+  if (d.vlayout) return call(() => setv('villageLayout', d.vlayout));
   if (d.cliff) return call(() => setv('cliff', d.cliff));
   if (d.arch) return call(() => setv('archBlock', d.arch));
   if (d.rule) return call(() => setv('outsideRule', d.rule));
@@ -970,16 +1343,18 @@ function panelClick(e) {
   if (d.rcolor) return call(() => setv('regionColor', d.rcolor));
   if (d.trace) { if (ui.trace && ui.trace.on !== (d.trace === 'true')) toggleTrace(); return; }
   if (t.id === 'selBack') { ui.selPick = null; return refresh(); }
-  if (d.id) {
+  if (d.id !== undefined) {
+    if (S.view === V.ROADS && S.lootPicker) return call(() => setv('loot', d.id));
+    if (S.view === V.ROADS && S.roadsMode === 2) return call(() => setv(S.villageOwn ? 'villageType' : 'villageGame', d.id));
     if (S.view === V.ROADS && S.roadsMode === 5) {
       if (d.id.startsWith("Can't use")) return toast(d.id);
       return call(() => setv(S.structureGameTab ? 'nextStructure' : 'nextBuilding', d.id));
     }
-    const key = S.view === V.FLOOR ? 'block' : S.view === V.ROADS ? 'roadBlock' : S.view === V.TREE_TYPE ? 'treeType' : 'biome';
+    const key = S.view === V.FLOOR ? 'block' : S.view === V.ROADS ? 'roadStyle' : S.view === V.TREE_TYPE ? 'treeType' : S.view === V.CAVE_BIOME ? 'caveBiome' : 'biome';
     return call(() => setv(key, d.id));
   }
-  if (d.dh) return call(() => setv('height', S.height + +d.dh));
-  if (d.di) return call(() => setv(S.thickness ? 'thicknessValue' : 'skyHeight', (S.thickness ? S.thicknessValue : S.skyHeight) + +d.di));
+  if (d.dh) return call(() => setv('heightPaint', S.heightPaint + +d.dh));
+  if (d.di) return call(() => setv('heightPaint', S.heightPaint + +d.di));
   if (d.water) return call(() => setv('water', d.water));
   if (d.tree) return call(() => setv('tree', d.tree));
   if (d.amount) return call(() => setv('amount', d.amount));
@@ -1009,6 +1384,27 @@ function panelClick(e) {
     case 'pMirror': return call(() => E.action('mirrorPlacement'));
     case 'pLevel': return call(() => E.action('flattenPlacement'));
     case 'pRemove': return call(() => E.action('removePlacement'));
+    case 'chests': return call(() => setv('lootPicker', true));
+    case 'lootBack': return call(() => setv('lootPicker', false));
+    case 'lootMine': return openLoot(lootNow());
+    case 'styleEdit': return openRoadStyle();
+    case 'styleAll': return call(() => E.action('restyleAll'));
+    case 'roadRemove': return call(() => E.action('removeRoad'));
+    case 'connect': return call(() => E.action('connect'));
+    case 'vEdit': return openVillageMaker();
+    case 'vVariation': return call(() => E.action('villageVariation'));
+    case 'vApart': return call(() => E.action('takeApart'));
+    case 'vRemove': return call(() => E.action('removeVillage'));
+    case 'arenaChange': return openArena();
+    case 'arenaRemove': return call(() => E.action('removeArena'));
+    case 'sculptOpen': return openPreview(view.x, view.y, true);
+    case 'sculptClear': return call(() => E.action('removeSculpts'));
+    case 'scatterOpen': return call(() => setv('scatterOpen', true));
+    case 'scBack': return call(() => setv('scatterOpen', false));
+    case 'scAll': case 'scNone': { const v = t.id === 'scAll'; return call(() => scatterShown().forEach(([id]) => setv('scatterPick', id + '=' + v))); }
+    case 'scBiomes': return call(() => setv('scatterBiomes', !S.scatterBiomes));
+    case 'scGo': case 'scShuffle': { const ids = scatterRows().map(r => r[0]).join('\n'); return call(() => E.scatter(ids, t.id === 'scShuffle')); }
+    case 'scClear': return call(() => E.action('scatterClear'));
     case 'bAdd': return $('buildIn').click();
     case 'bDel': return d.file && removeBuildingFile(d.file);
     case 'pgBuild': return openTemplates();
@@ -1020,6 +1416,8 @@ function panelClick(e) {
     case 'sExpH': openImages(); return $('iExpH').click(); // as in game: the Images screen opens and saves the file
     case 'sExpB': openImages(); return $('iExpB').click();
     case 'mSize': return openCanvasSize();
+    case 'mLoot': return openLoot('');
+    case 'rgRules': return openRegionRules();
     case 'mClear':
       if (Date.now() < ui.clearArmed) { ui.clearArmed = 0; call(() => E.action('clearAll')); }
       else { ui.clearArmed = Date.now() + 3000; updatePanel(); setTimeout(updatePanel, 3100); }
@@ -1029,15 +1427,18 @@ function panelClick(e) {
 
 function panelInput(e) {
   const t = e.target, v = t.value;
-  const map = { hS: 'height', tr: 'tree', am: 'amount', rw: 'riverWidth', rd: 'roadWidth', sm: 'smooth', eg: 'edge', hl: 'heightLimit', sn: 'snowline', cd: 'coverDepth',
+  const map = { vg: 'villageGap', tr: 'tree', am: 'amount', rw: 'riverWidth', rd: 'roadWidth', sm: 'smooth', eg: 'edge', hl: 'heightLimit', sn: 'snowline', cd: 'coverDepth',
     ar: 'archRise', at: 'archThickness', pl: 'placeLift' };
   if (t.dataset.in) return PANEL_IN[t.dataset.in](+v, t);
   if (t.id === 'q') {
-    if (S.view === V.FLOOR) ui.blockQuery = v; else if (S.view === V.ROADS && S.roadsMode === 5) { if (S.structureGameTab) ui.structureQuery = v; else ui.buildingQuery = v; }
-    else if (S.view === V.ROADS) ui.roadQuery = v; else if (S.view === V.TREE_TYPE) ui.treeQuery = v; else ui.biomeQuery = v;
+    if (S.view === V.FLOOR) ui.blockQuery = v; else if (S.view === V.ROADS && S.lootPicker) ui.lootQuery = v;
+    else if (S.view === V.ROADS && S.roadsMode === 2) ui.villageQuery = v; else if (S.view === V.ROADS && S.roadsMode === 5) { if (S.structureGameTab) ui.structureQuery = v; else ui.buildingQuery = v; }
+    else if (S.view === V.ROADS) ui.roadQuery = v; else if (S.view === V.TREE_TYPE) ui.treeQuery = v; else if (S.view === V.CAVE_BIOME) ui.caveQuery = v; else ui.biomeQuery = v;
     return fillList();
   }
-  if (t.id === 'iS') return call(() => setv(S.thickness ? 'thicknessValue' : 'skyHeight', v));
+  if (t.id === 'iS' || t.id === 'hS') return call(() => setv('heightPaint', v));
+  if (t.id === 'scS') return call(() => setv('scatterSpacing', v));
+  if (t.id === 'vh') return call(() => setv('villageHouses', housesAt(v / 1000)));
   if (t.id === 'cl') return call(() => setv('cliff', Math.max(100, Math.round(v / 100) * 100))); // 10% steps, 10% at least
   if (t.id === 'aq') { ui.areaQuery = v; return fillAreaList(); }
   if (t.id === 'selTol') return call(() => setv('selectTolerance', v));
@@ -1052,6 +1453,7 @@ function panelInput(e) {
 async function loadCopiedCode() {
   let text = '';
   try { text = (await navigator.clipboard.readText()).trim(); } catch { return openShare('paste'); }
+  if (E.isTemplateCode(text)) return useTemplateCode(text);
   if (!/^(LAND1|CWP1)-/.test(text)) return openShare('paste');
   const m = E.loadCode(text);
   toast(m.replace(/^!/, '')); refresh();
@@ -1075,11 +1477,16 @@ function onKey(e) {
   if (e.key === 'Escape' && S.outlining) return call(() => E.action('cancelOutline'));
   if (e.key === 'Escape' && ui.selPick) { ui.selPick = null; return refresh(); }
   if (e.key === 'Escape' && S.areaCount > 0) return call(() => E.action('clearArea'));
-  if (e.key === 'Escape' && (S.draft || S.freeDrawing)) return call(() => E.action('cancelRoad'));
+  if (e.key === 'Escape' && S.freeDrawing) return call(() => E.action('cancelRoad'));
+  if (e.key === 'Escape' && E.action('unpick')) return refresh();
+  if (e.key === 'Escape' && S.draft) return call(() => E.action('cancelRoad'));
   if (e.key === 'Alt') { e.preventDefault(); ui.alt = true; ui.snap = E.setAlt(true); return; }
   if (k === 'n') return call(() => E.action('snap'));
   if (k === 'd' && S.setup < 0 && S.view === V.REGIONS) return call(() => E.selectTool(T.OUTLINE));
   if (k === 'd') { if (S.setup < 0 && S.view === V.ROADS && S.roadsMode <= 1) call(() => { E.action('freehand'); if (S.tool !== T.ROAD) E.selectTool(T.ROAD); }); return; }
+  if (k === 'w') { if (S.setup < 0 && S.view === V.ROADS && S.roadsMode === 0) call(() => E.selectTool(T.ROUTE)); return; }
+  if (k === 'c') { if (S.setup < 0 && S.view === V.ROADS && S.roadsMode <= 1) call(() => E.selectTool(T.RESTYLE)); return; }
+  if (k === 'u') return call(() => E.action('nextDimension'));
   if (e.key === 'Enter') return call(() => E.action('finishRoad'));
   if (e.code === 'Space') { ui.space = true; e.preventDefault(); return; }
   const byKey = { b: T.BRUSH, f: T.FILL, e: T.ERASER, r: T.ROAD, i: T.PICKER, s: T.SELECT, m: T.STAMP, g: T.FLATTEN };
@@ -1232,6 +1639,8 @@ function bindMap() {
     ui.vecDirty = true;
     painting = true;
     refresh();
+    if (r === 2) { painting = false; return openArena(); }
+    if (r === 3) { painting = false; const at = E.action('sculptAt').split(','); return openPreview(S.w / 2 + (+at[0]) / S.bpp, S.h / 2 + (+at[1]) / S.bpp, true); }
     if (r === 1) { const ni = $('nameIn'); if (ni) { ni.focus(); ni.select(); } if (innerWidth <= 640) $('right').classList.add('open'); }
     clearInterval(repeatTimer);
     repeatTimer = setInterval(() => { if (painting) E.repeat(); }, 200);
@@ -1309,15 +1718,30 @@ function renderTile(l, tx, ty) {
 function frame() {
   requestAnimationFrame(frame);
   syncRanges();
+  placeTurf();
   const dpr = devicePixelRatio || 1, cw = map.clientWidth, ch = map.clientHeight;
   if (map.width !== Math.round(cw * dpr) || map.height !== Math.round(ch * dpr)) { map.width = Math.round(cw * dpr); map.height = Math.round(ch * dpr); }
   view.w = cw; view.h = ch;
+  if (ui.viewDim !== S.dim) { // each dimension keeps its own view, as the game's session parks it
+    ui.views = ui.views || {};
+    if (ui.viewDim !== undefined) ui.views[ui.viewDim] = { x: view.x, y: view.y, zoom: view.zoom, fitFor: ui.fitFor };
+    ui.viewDim = S.dim; tiles.clear();
+    const v = ui.views[S.dim];
+    if (v && v.fitFor === S.w + 'x' + S.h + 'x' + S.bpp) { view.x = v.x; view.y = v.y; view.zoom = v.zoom; ui.fitFor = v.fitFor; } else ui.fitFor = '';
+  }
   if (ui.fitFor !== S.w + 'x' + S.h + 'x' + S.bpp) { tiles.clear(); fitView(); }
   invalidate(E.takeDirty());
   if (ui.vecDirty) { vec = JSON.parse(E.vectors()); ui.vecDirty = false; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = hex(BACKDROP); ctx.fillRect(0, 0, cw, ch);
+  // As in game: the window's hills behind the map, darkened (0xA0201814).
+  if (scene) {
+    const mr = map.getBoundingClientRect();
+    ctx.setTransform(dpr * G, 0, 0, dpr * G, -(mr.left + map.clientLeft) * dpr, -(mr.top + map.clientTop) * dpr);
+    ctx.drawImage(scene.c, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  } else { ctx.fillStyle = hex(BACKDROP); ctx.fillRect(0, 0, cw, ch); }
+  ctx.fillStyle = 'rgba(32,24,20,' + 0xA0 / 255 + ')'; ctx.fillRect(0, 0, cw, ch);
   const l = levelFor(view.zoom), span = TILE * l, z = view.zoom, X = ox(), Y = oy();
   const tx0 = Math.max(0, Math.floor(-X / z / span)), ty0 = Math.max(0, Math.floor(-Y / z / span));
   const tx1 = Math.min(Math.ceil(S.w / span) - 1, Math.floor((cw - X) / z / span)), ty1 = Math.min(Math.ceil(S.h / span) - 1, Math.floor((ch - Y) / z / span));
@@ -1366,8 +1790,8 @@ function updateChips() {
   const place = (el, x, y, w) => { el.style.left = px(x); el.style.top = px(y); if (w !== undefined) el.style.width = px(w); };
   const scale = Math.round(view.zoom / G * 100) + '%', zw = textW(scale) + 8;
   const setup = S.setup >= 0, cur = ENTRIES[S.entry];
-  let layer = setup ? 'Set up: ' + SETUP_PAGES[S.setup][0] : (S.sky ? 'Sky: ' : 'Ground: ') + (cur ? cur.name : '');
-  const world = setup ? 'Set up' : S.sky ? 'Sky' : 'Ground';
+  let layer = setup ? 'Set up: ' + SETUP_PAGES[S.setup][0] : level(S.dim === 0) + ': ' + (cur ? cur.name : '');
+  const world = setup ? 'Set up' : level(true);
   if (textW(layer) + 8 + 3 + zw + 6 > vpW) layer = world;
   const lw = textW(layer) + 8, cl = $('chipLayer');
   let lx1 = 3 + lw;
@@ -1494,6 +1918,33 @@ function placeThumb(id, rot, mirror) {
   return cv;
 }
 
+/** A building's footprint with its top drawn in (PainterScreen.drawBuilding). */
+function drawBuilding(X, Y, z, p, sel, other, active) {
+  const per = z / S.bpp, P = 0x8A72B8;
+  const x0 = Math.floor(X + (p.r[0] - minBX()) * per), z0 = Math.floor(Y + (p.r[1] - minBZ()) * per);
+  const x1 = Math.max(x0 + 2 * G, Math.ceil(X + (p.r[0] + p.r[2] - minBX()) * per)), z1 = Math.max(z0 + 2 * G, Math.ceil(Y + (p.r[1] + p.r[3] - minBZ()) * per));
+  if (x1 < 0 || z1 < 0 || x0 > view.w || z0 > view.h) return;
+  ctx.fillStyle = hex(sel ? ACCENT : INK); ctx.fillRect(x0 - G, z0 - G, x1 - x0 + 2 * G, z1 - z0 + 2 * G);
+  const cv = x1 - x0 < 6 * G || other ? null : placeThumb(p.id, p.rot, p.mirror);
+  if (!cv) { ctx.fillStyle = hex(other ? mix(P, BACKDROP, 0.5) : P); ctx.fillRect(x0, z0, x1 - x0, z1 - z0); return; }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, x0, z0, x1 - x0, z1 - z0);
+  if (!active) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(x0, z0, x1 - x0, z1 - z0); }
+}
+/** Streets, walls and houses of own villages; the picked one lit up (PlacePanels.drawPlans). */
+function drawPlans(X, Y, z) {
+  const active = S.view === V.ROADS && S.roadsMode === 2, per = z / S.bpp;
+  for (const q of vec.plans || []) {
+    const mine = q.sky === S.sky;
+    const street = mine ? q.street : mix(q.street, BACKDROP, 0.6);
+    if (q.square) { const [a, b, c, d] = q.square; ctx.fillStyle = hex(street);
+      ctx.fillRect(Math.round(X + (a - minBX()) * per), Math.round(Y + (b - minBZ()) * per), Math.round((c - a) * per), Math.round((d - b) * per)); }
+    for (const r of q.streets) drawLine(r.p, r.w, street, X, Y, z);
+    if (q.wall) drawLine(q.wall, q.wallW, mine ? 0x8A7A6A : mix(0x8A7A6A, BACKDROP, 0.6), X, Y, z);
+    for (const h of q.houses) drawBuilding(X, Y, z, h, q.lit, !mine, active);
+  }
+}
+
 /** Placed buildings (their footprint, the top drawn in) and game structures (a diamond facing its way), as in game. */
 function drawPlacements(X, Y, z) {
   const per = z / S.bpp, active = S.view === V.ROADS && S.roadsMode === 5, P = 0x8A72B8;
@@ -1525,11 +1976,23 @@ function drawVectors(X, Y, z) {
   for (let pass = 0; pass < 2; pass++)
     for (const r of vec.roads) {
       const mine = r.sky === S.sky; if (mine !== (pass === 1)) continue;
-      let c = r.lava ? LAVA_RIVER : r.river ? RIVER : S.view === V.ROADS ? 0x6E5E50 : ROAD;
-      if (r.sky) c = r.lava ? LAVA_RIVER : r.river ? SKY_RIVER : mix(c, 0xB8D4F0, 0.45);
+      const lava = r.lava || r.river && nether();
+      let c = lava ? LAVA_RIVER : r.river ? RIVER : r.c >= 0 ? r.c : S.view === V.ROADS ? 0x6E5E50 : ROAD;
+      if (r.sky) c = lava ? LAVA_RIVER : r.river ? SKY_RIVER : mix(c, 0xB8D4F0, 0.45);
       if (!mine) c = mix(c, BACKDROP, 0.6);
       drawLine(r.p, r.river ? Math.round(r.w * 1.3) : r.w, r.sel ? 0xFFD54F : c, X, Y, z);
     }
+  drawPlans(X, Y, z);
+  if (vec.picked) { // Change road: the picked one outlined
+    const p = vec.picked;
+    drawLine(p.p, p.w + Math.ceil(6 / (z / G) * S.bpp), 0xFFD54F, X, Y, z);
+    drawLine(p.p, p.w, p.c === -2 ? RIVER : p.c, X, Y, z);
+  }
+  if (vec.route) { // Route: from the first place clicked to the cursor
+    if (hover) drawLine([vec.route[0], vec.route[1], ui.snap && ui.snap.length === 2 ? ui.snap[0] : minBX() + hover[0] * S.bpp + Math.floor(S.bpp / 2),
+      ui.snap && ui.snap.length === 2 ? ui.snap[1] : minBZ() + hover[1] * S.bpp + Math.floor(S.bpp / 2)], 1, ACCENT, X, Y, z);
+    node(bxToScreen(vec.route[0], X, z), bzToScreen(vec.route[1], Y, z), true);
+  }
   const draftC = S.roadsMode === 1 ? (S.lavaRiver ? LAVA_DRAFT : RIVER_DRAFT) : ACCENT;
   if (vec.draft.length >= 2) {
     const pts = [...vec.draft];
@@ -1540,7 +2003,9 @@ function drawVectors(X, Y, z) {
   if (vec.free) drawLine(vec.free, S.roadsMode === 1 ? S.riverWidth : S.roadWidth, draftC, X, Y, z);
   drawOutline(X, Y, z);
   drawArches(X, Y, z);
+  if (S.view === V.CLIFFS && S.sculptMode) drawSculpts(X, Y, z);
   drawPlacements(X, Y, z);
+  drawArenaOnMap(X, Y, z);
   drawArea(X, Y, z);
   // Nodes of the lines being edited, and where the cursor snaps to (as in game). Freehand lines have a node every few
   // blocks: the ends show, inner nodes only where they stand at least 12 GUI pixels apart (every node still snaps).
@@ -1563,6 +2028,23 @@ function drawVectors(X, Y, z) {
   for (const v of vec.villages) house(Math.round(X + (Math.floor((v.x - minBX()) / S.bpp) + .5) * z), Math.round(Y + (Math.floor((v.z - minBZ()) / S.bpp) + .5) * z), v.sky, v.sky !== S.sky, v.sel);
   drawNames(X, Y, z);
   if (S.spawn) flag(Math.round(X + (Math.floor((S.spawn.x - minBX()) / S.bpp) + .5) * z), Math.round(Y + (Math.floor((S.spawn.z - minBZ()) / S.bpp) + .5) * z), S.spawn.sky, S.spawn.sky !== S.sky);
+}
+
+/** The dragon arena over the canvas: its shaped ground and its pillars; the game's own only while its layer is open (drawArena). */
+let arenaCv = null, arenaKey = '';
+function drawArenaOnMap(X, Y, z) {
+  const active = S.view === V.ROADS && S.roadsMode === 6;
+  if (S.dim !== 2 || S.sky || !S.arena.set && !active) return;
+  const per = z / S.bpp, side = Math.round(2 * ARENA.HALF * per);
+  if (side < 4 * G) return;
+  const key = [vec.arenaKey, S.edits, active].join('|');
+  if (key !== arenaKey || !arenaCv) { arenaKey = key; arenaCv = argbCanvas(E.arenaPicture(-1, 1, true, active), 2 * ARENA.HALF, arenaCv); }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(arenaCv, Math.round(X + (-ARENA.HALF - minBX()) * per), Math.round(Y + (-ARENA.HALF - minBZ()) * per), side, side);
+}
+/** Where the land is sculpted: a thin line along each shape, a dot for a single ball (drawSculpts). */
+function drawSculpts(X, Y, z) {
+  for (const k of vec.sculpts || []) drawLine(k.p.length === 2 ? [...k.p, ...k.p] : k.p, Math.max(2, k.r), k.carve ? 0xFFB347 : 0x8FE08A, X, Y, z);
 }
 
 function node(x, y, target) {
@@ -1644,7 +2126,7 @@ function fillAreaList() {
   const ground = ui.selPick === 'ground';
   let items = ground ? [['', "Biome's own floor", 0x9A8A78], ...CATALOG.blocks.map(([id, n, c]) => [id, n, c])]
     : [['', S.sky ? 'Same as below' : 'Vanilla (unpainted)', 0x9A8A78], [AUTO_ID, 'Auto (by height)', biomeColor[AUTO_ID]],
-      ...S.biomes.filter(b => b.custom).map(b => [b.id, b.name, b.color]), ...CATALOG.biomes.map(([id, n]) => [id, n, biomeColor[id]])];
+      ...S.biomes.filter(b => b.custom).map(b => [b.id, b.name, b.color]), ...dimList('biomes').map(([id, n]) => [id, n, biomeColor[id]])];
   const qq = (ui.areaQuery || '').trim().toLowerCase();
   if (qq) items = items.filter(([id, n]) => n.toLowerCase().includes(qq) || id.includes(qq));
   const a = JSON.parse(E.areaInfo()), cur = ground ? a.groundId : a.biomeId;
@@ -2184,7 +2666,7 @@ ui.previewStep = 1; ui.previewSeed = '20261215';
 // Relief's camera limits and opening view.
 const RELIEF = { minPitch: 0.12, maxPitch: 1.55, yaw: 35 * Math.PI / 180, pitch: 0.72, minZoom: 0.05, maxZoom: 1.8, passes: 8 };
 // TerrainPreview: at most 1024 samples a side; coarse to fine, every 16th sample first.
-const PV_MAX_N = 1024, PV_PASSES = [16, 8, 4, 2, 1], PV_TO_BASE = -32768, PV_NONE = -32767, PV_PLANES = 9;
+const PV_MAX_N = 1024, PV_PASSES = [16, 8, 4, 2, 1], PV_TO_BASE = -32768, PV_NONE = -32767, PV_PLANES = 10;
 // PreviewPainter: one ray for up to 6x6 pixels while the view moves, a picture of at most 24 ms then; the sharp one
 // after the view rests 90 ms.
 const PV_COARSEST = 6, PV_MOVING_MS = 24, PV_REST_MS = 90;
@@ -2222,8 +2704,9 @@ const pvSnap = (c, area) => { const grid = Math.max(4, area / pvSamplesFor(area)
 
 // PreviewScreen: the whole window. Header (title; Seed, which the game takes from Create New World; Reset view, Area,
 // Back), the picture, and a footer with the status.
-function openPreview(px, py) {
+function openPreview(px, py, sculptOn) {
   E.action('endStroke');
+  ui.previewRoof = false; // as in game, each preview opens with the Nether's roof off
   const area = () => PREVIEW_AREAS[ui.previewStep];
   let [cx, cz] = E.blockAt(px, py);
   cx = pvSnap(cx, area()); cz = pvSnap(cz, area());
@@ -2232,8 +2715,8 @@ function openPreview(px, py) {
   const cam = { yaw: RELIEF.yaw, pitch: RELIEF.pitch, zoom: 1, panX: 0, panZ: 0 };
   dlg.innerHTML = `<div class="panel spanel shead"><span class="st" id="pvTitle"></span>
     <label class="seed" title="The seed you will type into Create New World: it shapes the natural hills on painted land">Seed <input id="pvSeed" value="${esc(ui.previewSeed)}"></label>
-    <button id="pvReset" title="Back to the starting angle">Reset view</button><button id="pvQuality" title="How fine the preview is: Low loads fastest and uses half of your processor, High shows the most detail"></button><button id="pvArea" title="How much land the preview shows (bigger is coarser)"></button><button data-close title="Back to the painter (Esc)">Back</button></div>
-    <div class="panel spanel sview"><canvas id="pv" class="pv"></canvas><span class="pvwait" id="pvWait" hidden>Sampling the generator...</span></div>
+    ${S.dim === 1 ? '<button id="pvRoof" title="The Nether\'s roof, as a shell that follows its underside: tilt the view low to look under it. Off, you look in from above; walls that reach the roof are cut open"></button>' : ''}<button id="pvSculpt"></button><button id="pvReset" title="Back to the starting angle">Reset view</button><button id="pvQuality" title="How fine the preview is: Low loads fastest and uses half of your processor, High shows the most detail"></button><button id="pvArea" title="How much land the preview shows (bigger is coarser)"></button><button data-close title="Back to the painter (Esc)">Back</button></div>
+    <div class="srow"><div class="panel spanel sculptp" id="pvTools" hidden></div><div class="panel spanel sview"><canvas id="pv" class="pv"></canvas><canvas id="pvOver" class="pvover"></canvas><span class="pvwait" id="pvWait" hidden>Sampling the generator...</span></div></div>
     <div class="panel spanel sfoot"><span id="pvNote"></span></div>`;
   dlg.className = 'screen';
   dlg.querySelector('[data-close]').onclick = () => dlg.close();
@@ -2254,18 +2737,22 @@ function openPreview(px, py) {
   workers();
   let closed = false;
   const open = () => !closed && cv.isConnected;
-  let error = null, gen = 0, land = null, scene = null, hasPicture = false;
+  let error = null, gen = 0, land = null, scene = null, hasPicture = false, sculpting = false;
   const painting = { cwpm: E.exportCwpm(), key: null };
   const blocks = Object.entries(CATALOG.allBlocks), climate = Object.entries(CATALOG.climate || {});
-  const st = cwpDebug.state(), sea = st.sea, minY = st.minY;
+  const st = cwpDebug.state(), sea = st.sea, minY = st.minY, dim = st.dim;
 
   // ---- status (PreviewScreen's footer) ----
   const status = () => {
     let t;
-    if (error) t = error;
+    if (said && performance.now() < said.until) t = said.line;
+    else if (error) t = error;
     else if (!land) t = 'Starting...';
     else if (!land.finished) t = `Shaping the terrain... ${Math.round(land.done / (land.n * land.n) * 100)}%`;
-    else {
+    else if (sculpting) {
+      t = 'Left button: sculpt  ·  right-drag: turn  ·  middle-drag or WASD: move  ·  scroll: zoom  ·  Shift+scroll: size  ·  Ctrl+Z: undo';
+      if (textW(t) > innerWidth / G - 2 * 4 - 12) t = 'Right-drag: turn  ·  WASD: move  ·  scroll: zoom';
+    } else {
       // The controls matter more than the seed: a narrow window keeps those and drops the rest.
       const how = 'drag to turn, right-drag or WASD to move, scroll to zoom', dot = '  ·  ', room = innerWidth / G - 2 * 4 - 12;
       t = `Painted terrain, seed ${ui.previewSeed}${dot}unpainted land grey (no Minecraft terrain here)${dot}${how}`;
@@ -2276,18 +2763,27 @@ function openPreview(px, py) {
     $('pvWait').hidden = hasPicture || !!error;
   };
   const header = () => {
-    $('pvTitle').textContent = `3D preview  ·  X ${cx}  Z ${cz}`;
+    const sb = $('pvSculpt');
+    sb.textContent = sculpting ? 'Done' : 'Sculpt';
+    sb.title = sculpting ? 'Close the sculpting panel; what is sculpted stays' : 'Carve caves, tunnels and overhangs, or build hills, pillars and rock bridges, right here on the land';
+    $('pvTitle').textContent = `${dim === 0 ? '3D preview' : '3D preview: ' + DIMS[dim]}  ·  X ${cx}  Z ${cz}`;
+    if ($('pvRoof')) $('pvRoof').textContent = ui.previewRoof ? 'Roof: on' : 'Roof: off';
     // A narrow window (under 420 GUI px, as in game) shows short labels; one that still overflows, the level's name only.
     const narrow = innerWidth / G < 420, qb = $('pvQuality'), head = qb.parentElement;
     $('pvArea').textContent = narrow ? sizeText(area()) : 'Area: ' + sizeText(area()) + ' blocks';
     $('pvReset').textContent = narrow ? 'Reset' : 'Reset view';
     qb.textContent = narrow ? pvQuality().name : 'Quality: ' + pvQuality().name;
     if (head.scrollWidth > head.clientWidth) qb.textContent = pvQuality().name;
+    // The seed box gives up room (down to 58, room for 8 digits) before the title is shortened: the title says where the view is.
+    const si = $('pvSeed'), st = $('pvTitle');
+    si.style.width = 90 * G + 'px';
+    const short = textW(st.textContent) - st.clientWidth / G;
+    if (short > 0) si.style.width = Math.max(58, Math.round(90 - short)) * G + 'px';
   };
 
   // ---- sampling (TerrainPreview) ----
   // The square of samples around (cx, cz); what another square of the same area (before) has made already is taken over.
-  const restart = before => {
+  const restart = (before, keep) => {
     gen++;
     error = null;
     const a = area(), n = pvSamplesFor(a), step = a / n, nn = n * n;
@@ -2306,7 +2802,7 @@ function openPreview(px, py) {
         }
     }
     land = L;
-    if (!before) { scene = null; hasPicture = false; g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); }
+    if (!before && !keep) { scene = null; hasPicture = false; g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); }
     header(); status(); settled(false);
     const passes = PV_PASSES.filter(sp => !(sp === 2 && step === 1)); // side by side, every other block costs as much as every block
     let pass = 0;
@@ -2332,7 +2828,7 @@ function openPreview(px, py) {
         if (!idx) return;
         if (slot.key !== painting.key) {
           slot.key = painting.key;
-          slot.send({ op: 'pvinit', cwpm: painting.cwpm.buffer.slice(0), seed: ui.previewSeed, blocks, climate },
+          slot.send({ op: 'pvinit', cwpm: painting.cwpm.buffer.slice(0), seed: ui.previewSeed, blocks, climate, dim },
             d => { if (d.error) { error = 'Preview could not start: ' + d.error; slot.key = null; status(); } });
         }
         slot.send({ op: 'pvsamples', cx: L.cx, cz: L.cz, n, step, indexes: idx.buffer }, d => {
@@ -2355,10 +2851,13 @@ function openPreview(px, py) {
   };
   painting.key = Math.random();
   // PreviewScreen: land that moved keeps its old, finer picture until the new samples are about as fine.
-  const handOver = L => {
-    const sp = L.spacing;
-    if (!(sp < L.shown && (L.shown !== Infinity || !hasPicture || sp <= 2))) return;
+  const handOver = (L, again, live) => {
+    let sp = again ? L.shown : L.spacing;
+    if (!again && !(sp < L.shown && (L.shown !== Infinity || !hasPicture || sp <= 2))) return;
+    if (again && sp === Infinity) return;
     L.shown = sp;
+    // Every sample when the stroke is done; while it is drawn, as many as keep up with the mouse (PreviewScreen).
+    if (live) while (sp < 8 && L.n * L.n / (sp * sp) * 60 > 45e6) sp *= 2;
     // The scene of every sp-th sample (Relief's every): those samples alone, sp times as far apart.
     const n = L.n, m = Math.ceil(n / sp), nn = n * n, mm = m * m, planes = new Int32Array(PV_PLANES * mm);
     for (let z = 0; z < m; z++)
@@ -2367,17 +2866,40 @@ function openPreview(px, py) {
         for (let k = 0; k < PV_PLANES; k++) planes[k * mm + j] = L.planes[k * nn + i];
       }
     const sc = { id: (scene ? scene.id : 0) + 1, cx: L.cx, cz: L.cz };
-    for (const d of drawers) d.send({ op: 'pvscene', planes: planes.buffer, n: m, step: L.step * sp, sea, minY },
-      r => { if (r.error) { error = r.error; status(); } });
+    for (const d of drawers) {
+      if (d.key !== painting.key) { // the painting, for its sculpted shapes
+        d.key = painting.key;
+        d.send({ op: 'pvpainting', cwpm: painting.cwpm.buffer.slice(0), blocks, dim }, r => { if (r.error) { error = r.error; d.key = null; status(); } });
+      }
+      if (sculpting) d.send({ op: 'pvsculpts', text: E.sculptStrokes() }, () => {});
+      shapesIn++;
+      d.send({ op: 'pvscene', planes: planes.buffer, n: m, step: L.step * sp, sea, minY, dim, roof: ui.previewRoof, cx: L.cx, cz: L.cz },
+        r => { shapesIn--; if (r.error) { error = r.error; status(); } if (!shapesIn && shapesAgain) { shapesAgain = false; reshape(); } });
+    }
+    // The land the sculpting tools pick on: as shown, kept while a stroke is drawn (SculptTools.still).
+    last = { planes, m, step: L.step * sp, cx: L.cx, cz: L.cz };
+    if (sculpting && !live) pickScene();
     scene = sc;
     picture.want(false);
+  };
+  let last = null, shapesIn = 0, shapesAgain = false;
+  const pickScene = () => {
+    if (!last || E.sculptDrawing()) return;
+    E.sculptScene(last.planes, last.m, last.step, sea, minY, 1, dim, ui.previewRoof, last.cx, last.cz);
+    camToTools();
+  };
+  // The shapes changed: the land shown again with them; while drawing, once the last picture of them is in.
+  const reshape = live => {
+    if (!land || land.shown === Infinity) return;
+    if (shapesIn) { shapesAgain = true; return; }
+    handOver(land, true, live === undefined ? E.sculptDrawing() : live);
   };
 
   // ---- picture (PreviewPainter) ----
   const picture = (() => {
     let job = 0, moved = -1e9, nsPerPixel = 60, finished = -1, timer = 0;
     const tmp = document.createElement('canvas');
-    const want = moving => { if (moving) moved = performance.now(); job++; clearTimeout(timer); settled(false); start(); };
+    const want = moving => { if (moving) moved = performance.now(); job++; clearTimeout(timer); settled(false); start(); if (sculpting) outlines(); };
     const start = () => {
       if (!scene || !open()) return;
       const my = job, sc = scene, W = cv.width, H = cv.height;
@@ -2467,6 +2989,7 @@ function openPreview(px, py) {
     cam.panX = look[0] - cx; cam.panZ = look[1] - cz;
     restart(null);
   };
+  if ($('pvRoof')) $('pvRoof').onclick = () => { ui.previewRoof = !ui.previewRoof; header(); if (land) handOver(land, true); };
   $('pvReset').onclick = () => { Object.assign(cam, { yaw: RELIEF.yaw, pitch: RELIEF.pitch, zoom: 1 }); picture.want(true); };
   $('pvSeed').onchange = e => {
     const v = e.target.value.trim(); ui.previewSeed = /^-?\d{1,19}$/.test(v) ? v : String(hashSeed(v));
@@ -2494,28 +3017,218 @@ function openPreview(px, py) {
   const turn = (dYaw, dPitch) => { cam.yaw += dYaw; cam.pitch = Math.max(RELIEF.minPitch, Math.min(RELIEF.maxPitch, cam.pitch + dPitch)); };
   let drag = null;
   cv.oncontextmenu = e => e.preventDefault();
+  // Where the mouse is on the picture, in GUI pixels, and whether it is over it.
+  const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / G, (e.clientY - r.top) / G]; };
+  let mouse = null;
   cv.onpointerdown = e => {
-    // Right or middle button, or Shift with the left, moves the view; the left button turns it.
-    drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey) };
-    if (e.button === 1) e.preventDefault();
     cv.setPointerCapture(e.pointerId);
+    if (sculpting && e.button === 0) { // the left button sculpts here, so the right one turns the view
+      const [mx, my] = at(e), r = E.sculptPress(mx, my);
+      drag = { x: e.clientX, y: e.clientY, sculpt: true };
+      if (r.startsWith('!')) say(r.slice(1));
+      else if (r === 'draw') reshape(true);
+      else if (r === 'done') sculpted();
+      tools(); outlines();
+      return;
+    }
+    // Right or middle button, or Shift with the left, moves the view; the left button turns it. Sculpting, the right
+    // button turns it (with Shift, moves it).
+    const pan = sculpting ? e.button === 1 || (e.button === 2 && e.shiftKey) : e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey);
+    drag = { x: e.clientX, y: e.clientY, pan };
+    if (e.button === 1) e.preventDefault();
   };
   cv.onpointermove = e => {
-    if (!drag) return;
+    mouse = at(e);
+    if (drag && drag.sculpt) {
+      if (E.sculptDrag(mouse[0], mouse[1])) reshape(true);
+      return;
+    }
+    if (!drag) { if (sculpting) outlines(); return; }
     const dx = (e.clientX - drag.x) / G, dy = (e.clientY - drag.y) / G;
     if (drag.pan) pan(dx, dy);
     else turn(-dx * 0.012, dy * 0.008); // grab and turn: the land under the cursor follows it sideways
     drag.x = e.clientX; drag.y = e.clientY;
     picture.want(true);
   };
-  cv.onpointerup = cv.onpointercancel = () => { const p = drag && drag.pan; drag = null; if (p) settle(false); };
+  cv.onpointerleave = () => { mouse = null; if (sculpting) outlines(); };
+  cv.onpointerup = cv.onpointercancel = () => {
+    const d = drag; drag = null;
+    if (d && d.sculpt) { if (E.sculptRelease()) sculpted(); tools(); outlines(); return; }
+    if (d && d.pan) settle(false);
+  };
   cv.onwheel = e => {
     e.preventDefault();
+    // Shift + wheel sizes the stroke (some systems scroll sideways with Shift held).
+    if (sculpting && e.shiftKey) { E.sculptResize(-Math.sign(e.deltaY || e.deltaX)); tools(); outlines(); return; }
     cam.zoom = Math.max(RELIEF.minZoom, Math.min(RELIEF.maxZoom, cam.zoom * Math.pow(0.88, e.deltaY < 0 ? 1 : -1)));
     picture.want(true);
   };
+
+  // ---- sculpting (SculptTools): the panel beside the picture, and the shapes drawn on the land ----
+  let said = null, choosing = null;
+  const say = line => { said = { line, until: performance.now() + 4000 }; status(); setTimeout(status, 4050); };
+  const over = $('pvOver'), og = over.getContext('2d');
+  // The view as the page shows it, in GUI pixels, for picks and outlines (PreviewScreen.camera).
+  const camToTools = () => {
+    const [vw, vh] = vp();
+    E.sculptView(Math.round(vw), Math.round(vh), cam.yaw, cam.pitch, cam.zoom, cx + cam.panX, cz + cam.panZ);
+  };
+  // A finished step: the land shown with it, the painter's list too; a building near moves with its ground.
+  const sculpted = () => {
+    changed = true;
+    if (E.sculptResample()) { painting.cwpm = E.exportCwpm(); painting.key = Math.random(); restart(null, true); return; }
+    reshape(false);
+  };
+  let changed = false;
+  const CARVE = '#ffb347', BUILD = '#8fe08a', GONE = '#ff6b5e', OUTLINE = [CARVE, BUILD, GONE, '#ffffff'];
+  // SculptTools.drawOnLand: a ring round each end and dots along the middle, a dot a GUI pixel with a shadow under it.
+  const outlines = () => {
+    const W = cv.width, H = cv.height;
+    if (over.width !== W || over.height !== H) { over.width = W; over.height = H; }
+    og.clearRect(0, 0, W, H);
+    if (!sculpting || !last) return;
+    camToTools();
+    const [vw, vh] = vp(), inside = !!mouse && !drag;
+    const o = E.sculptOutlines(mouse ? mouse[0] : -1, mouse ? mouse[1] : -1, inside && mouse[0] >= 0 && mouse[1] >= 0 && mouse[0] < vw && mouse[1] < vh);
+    const k = W / vw, dotSize = Math.max(1, Math.round(k));
+    const dot = (x, y, c) => {
+      const ix = Math.round(x), iy = Math.round(y);
+      og.fillStyle = 'rgba(0,0,0,0.565)'; og.fillRect(ix * k, (iy + 1) * k, dotSize, dotSize);
+      og.fillStyle = c; og.fillRect(ix * k, iy * k, dotSize, dotSize);
+    };
+    let budget = 6000; // dots: a painting full of shapes stays quick to draw; the one about to go and the next one always show
+    for (let i = 0; i < o.length;) {
+      const c = OUTLINE[o[i]], n = o[i + 1], hot = o[i] >= 2;
+      if (!hot && budget <= 0) { i += 2 + 3 * n; continue; }
+      let lastP = null;
+      for (let q = 0; q < n; q++) {
+        const x = o[i + 2 + 3 * q], y = o[i + 3 + 3 * q], r = o[i + 4 + 3 * q];
+        if (Number.isNaN(x)) { lastP = null; continue; }
+        const near = x > -r && y > -r && x < vw + r && y < vh + r;
+        if (near && (q === 0 || q === n - 1)) {
+          const dots = Math.floor(Math.max(10, Math.min(140, r * 3.5)));
+          for (let d = 0; d < dots; d++) { const a = d * Math.PI * 2 / dots; dot(x + Math.cos(a) * r, y + Math.sin(a) * r, c); }
+          if (!hot) budget -= dots;
+        }
+        if (lastP && near) {
+          const dots = Math.floor(Math.min(200, Math.hypot(x - lastP[0], y - lastP[1]) / 4));
+          for (let d = 1; d <= dots; d++) dot(lastP[0] + (x - lastP[0]) * d / dots, lastP[1] + (y - lastP[1]) * d / dots, c);
+          if (!hot) budget -= dots;
+        }
+        lastP = [x, y];
+      }
+      i += 2 + 3 * n;
+    }
+  };
+  // The panel (SculptTools.drawPanel), as the page's own buttons and sliders.
+  const pvTools = $('pvTools');
+  const tools = () => {
+    pvTools.hidden = !sculpting;
+    $('pvTools').style.setProperty('--pw', String(Math.max(96, Math.min(150, Math.floor(innerWidth / G / 4))) + 2));
+    if (!sculpting) return;
+    const t = JSON.parse(E.sculptState());
+    if (choosing) return chooser(t);
+    const tg = (label, on, act, tip, cls = '') => `<button class="${cls}${on ? ' on' : ''}" data-sc="${act}" title="${esc(tip)}">${esc(label)}</button>`;
+    // Sliders as in game: Size and Deeper/Higher go by the square, so the small sizes get most of the track.
+    const sl = (label, f, act, tip) => `<div class="scl" title="${esc(tip)}"><span>${esc(label)}</span><input type="range" min="0" max="1000" value="${Math.round(f * 1000)}" data-scs="${act}"></div>`;
+    const off = t.carve ? t.deeper : t.raise;
+    let h = `<div class="two">${tg('Carve', t.carve, 'carve1', 'Take rock away: caves, tunnels, hollows, notches')}${tg('Build', !t.carve, 'carve0', 'Add rock: hills, overhangs, pillars, bridges, islets')}</div>
+      <div class="two">${tg('Brush', t.mode === 0, 'mode0', 'Click or drag over the land')}${tg(t.carve ? 'Tunnel' : 'Bridge', t.mode === 1, 'mode1',
+        t.carve ? 'Click one end, then the other: a passage right through the land' : 'Click one end, then the other: a natural arch of rock across a gap')}</div>
+      <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Show the outlines of what is sculpted, caves under the ground too')}</div><div class="gap3"></div>`;
+    if (t.mode !== 2) {
+      h += sl('Size ' + t.radius * 2, Math.sqrt((t.radius - t.minR) / (t.maxR - t.minR)), 'radius', 'How wide, in blocks (Shift + mouse wheel)');
+      h += sl('Rough ' + t.roughness + '%', t.roughness / 100, 'roughness', '0% is perfectly smooth, 100% as lumpy as natural rock');
+      h += sl((t.carve ? 'Deeper ' : 'Higher ') + off, Math.sqrt(off / t.maxOff), 'offset',
+        t.carve ? 'Blocks under the surface: a cave with no way in, or a tunnel deep down' : 'Blocks over the surface: rock that floats');
+      if (t.mode === 1) h += sl('Bends ' + t.wander + '%', t.wander / 100, 'wander', '0% runs straight, more wanders like a natural passage');
+      if (t.carve) {
+        h += `<div class="one">${tg('Flat floor', t.flatFloor, 'flatFloor', 'A floor to walk on instead of a round bottom')}</div>`;
+        if (t.dim !== 2) h += `<div class="one">${tg('Let the sea in', t.flooded, 'flooded', t.dim === 1
+          ? 'Fills with lava up to the lava sea. Off, lava is kept out' : 'Fills with water up to sea level: sea caves, bays, flooded tunnels. Off, water is kept out')}</div>`;
+      } else {
+        const name = !t.block ? 'Natural rock' : CATALOG.blockNames[t.block] || t.block;
+        h += `<div class="one">${tg(name, false, 'choose', 'What it is made of. Natural rock gets the grass, sand or snow of the place on top')}</div>`;
+      }
+    }
+    h += `<div class="gap3"></div><div class="two">${tg('Undo', false, 'undo', 'Take the last step back (Ctrl+Z)')}${tg('Redo', false, 'redo', 'Do it again (Ctrl+Y)')}</div>
+      <p class="soft schelp">${esc(t.mode === 2 ? 'Click a shape to remove it.' : t.mode === 1 ? t.from ? 'Click where it ends. Esc starts over.' : 'Click where it starts.' : 'Drag over the land. Turn it with the right button.')}</p>`;
+    const keep = pvTools.scrollTop;
+    pvTools.innerHTML = h;
+    pvTools.scrollTop = keep;
+  };
+  // SculptTools.drawBlocks: a search box, the blocks (Natural rock first), and Back.
+  const chooser = t => {
+    if (!pvTools.querySelector('#scQ')) {
+      pvTools.innerHTML = `<input id="scQ" placeholder="Search..." maxlength="60" spellcheck="false"><div class="beList" id="scList"></div><button data-sc="back" title="Keep the block as it is">Back</button>`;
+      $('scQ').oninput = () => chooser(JSON.parse(E.sculptState()));
+      $('scQ').focus();
+    }
+    const q = $('scQ').value.toLowerCase().trim();
+    const rows = CATALOG.blocks.filter(([id, n]) => !q || n.toLowerCase().includes(q) || id.includes(q)).map(([id, n, c]) => [id, n, c]);
+    if ('natural rock'.includes(q)) rows.unshift(['', 'Natural rock', 0x7F7B77]);
+    $('scList').innerHTML = rows.length ? rows.map(([id, n, c]) => `<button class="${id === t.block ? 'on' : ''}" data-scb="${esc(id)}" title="${esc(id ? n + ' (' + id + ')' : 'The rock of the place')}"><i class="sw" style="background:${hex(c)}"></i><span class="nm">${esc(n)}</span></button>`).join('')
+      : '<p class="soft">Nothing found</p>';
+  };
+  const stopChoosing = () => { choosing = null; pvTools.innerHTML = ''; tools(); };
+  pvTools.onclick = e => {
+    const b = e.target.closest('[data-scb]');
+    if (b) { E.sculptBlock(b.dataset.scb); return stopChoosing(); }
+    const c = e.target.closest('[data-sc]');
+    if (!c) return;
+    const a = c.dataset.sc;
+    if (a === 'back') return stopChoosing();
+    if (a === 'choose') { choosing = true; pvTools.innerHTML = ''; return tools(); }
+    if (a === 'undo' || a === 'redo') return undoSculpt(a === 'redo');
+    if (a.startsWith('carve')) E.sculptSet('carve', +a.slice(5));
+    else if (a.startsWith('mode')) E.sculptSet('mode', +a.slice(4));
+    else E.sculptSet(a, 0);
+    tools(); outlines();
+  };
+  pvTools.oninput = e => {
+    const r = e.target.closest('[data-scs]');
+    if (!r) return;
+    const f = r.value / 1000, t = JSON.parse(E.sculptState()), a = r.dataset.scs;
+    const v = a === 'radius' ? t.minR + Math.round(f * f * (t.maxR - t.minR)) : a === 'offset' ? Math.round(f * f * t.maxOff) : Math.round(f * 100);
+    E.sculptSet(a, v);
+    const lab = r.previousElementSibling, off = t.carve ? 'Deeper ' : 'Higher ';
+    lab.textContent = a === 'radius' ? 'Size ' + v * 2 : a === 'roughness' ? 'Rough ' + v + '%' : a === 'offset' ? off + v : 'Bends ' + v + '%';
+    outlines();
+  };
+  const undoSculpt = again => {
+    const r = E.sculptUndo(again);
+    if (r) say(r); else sculpted();
+    tools(); outlines();
+  };
+  const setSculpting = on => {
+    if (on === sculpting) return;
+    if (!on) { if (E.sculptCancel()) reshape(false); E.sculptSet('forget', 0); choosing = null; }
+    sculpting = on;
+    if (on) { E.sculptOpen(); pickScene(); }
+    header(); status(); tools(); size(); picture.want(false); outlines();
+  };
+  $('pvSculpt').onclick = () => setSculpting(!sculpting);
+  let escTaken = false;
+  const onCancel = e => { if (escTaken) { e.preventDefault(); escTaken = false; } };
+  dlg.addEventListener('cancel', onCancel);
   dlg.onkeydown = e => {
-    if (document.activeElement === $('pvSeed')) return;
+    // Esc while sculpting: the block list closes, a stroke is dropped, a passage starts over; else the view closes.
+    if (e.key === 'Escape' && sculpting) {
+      const t = JSON.parse(E.sculptState());
+      if (choosing || t.drawing || t.from) {
+        e.preventDefault(); escTaken = true;
+        if (choosing) stopChoosing();
+        else if (E.sculptCancel()) { drag = null; reshape(false); }
+        else E.sculptSet('forget', 0);
+        tools(); outlines();
+        return;
+      }
+    }
+    if (document.activeElement === $('pvSeed') || document.activeElement === $('scQ')) return;
+    if (sculpting && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'z' || k === 'y') { e.preventDefault(); return undoSculpt(k === 'y' || e.shiftKey); }
+    }
     const t = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
     if (t) { e.preventDefault(); turn(t[0], t[1]); picture.want(true); return; }
     // WASD moves the view (a tenth of the picture's width a press).
@@ -2530,10 +3243,18 @@ function openPreview(px, py) {
       picture.want(true); settle(false);
     }
   };
-  const onR = () => { if (!open()) return removeEventListener('resize', onR); if (size()) picture.want(true); status(); header(); };
+  const onR = () => { if (!open()) return removeEventListener('resize', onR); tools(); if (size()) picture.want(true); status(); header(); };
   addEventListener('resize', onR);
-  const stop = () => { closed = true; gen++; picture.want(false); };
+  const stop = () => {
+    closed = true; gen++; picture.want(false);
+    dlg.removeEventListener('cancel', onCancel);
+    // Nothing half done stays when the view closes; what was sculpted shows on the map.
+    if (sculpting) { E.sculptCancel(); E.sculptSet('forget', 0); }
+    if (changed) refresh();
+  };
   dlg.addEventListener('close', stop, { once: true });
+  tools();
+  if (sculptOn) setSculpting(true);
   size();
   restart(null);
 }
@@ -2688,11 +3409,14 @@ const dlg = $('dlg');
  * One of the game's screens: a panel of at most w x h GUI pixels in the middle of the window, its title at the top
  * left, its buttons in the footer with the way back ({@code back}: Back, Done or Cancel) just left of the main one.
  */
+const DIALOG_SPRITES = { 'Templates': 'TEMPLATES', 'Saved paintings': 'CHEST', 'Canvas size': 'MAP', 'Images': 'IMAGES', 'Name parts': 'SIGN' };
 function dialog(title, body, foot, o = {}) {
   const back = o.back || 'Back';
-  dlg.innerHTML = `<div class="dh"><h2>${title}</h2>${o.head || ''}</div><div class="db">${body}</div><div class="df">${foot || ''}<button data-close>${back}</button>${o.main || ''}</div>`;
+  // Ui.title: the screen's picture centred in 10 x 10 before its name.
+  const pic = o.sprite || DIALOG_SPRITES[title];
+  dlg.innerHTML = `<div class="dh">${pic ? `<span class="dtp">${spriteImg(pic)}</span>` : ''}<h2>${title}</h2>${o.head || ''}</div><div class="db">${body}</div><div class="df">${foot || ''}<button data-close>${back}</button>${o.main || ''}</div>`;
   dlg.querySelector('[data-close]').onclick = () => dlg.close();
-  dlg.onkeydown = null; dlg.onclick = null;
+  dlg.onkeydown = null; dlg.onclick = null; dlg.oninput = null; dlg.onchange = null;
   dlg.style.setProperty('--dw', (o.w || 420) + '');
   dlg.style.setProperty('--dh', (o.h || 0) + '');
   dlg.className = o.h ? 'fixed' : '';
@@ -2710,10 +3434,32 @@ let TPL = null; // {kinds, settings, values, outside}
 const TPL_BIG = 144, TPL_MINI = 40;
 const OUTSIDE_NAMES = { '': null, VANILLA: 'Vanilla terrain', OCEAN: 'Ocean', VOID: 'Void', MIRROR: 'Mirror', REPEAT: 'Repeat' };
 function tplInit() {
-  if (TPL) return TPL;
-  const settings = JSON.parse(E.templateSettings());
-  TPL = { kinds: JSON.parse(E.templateKinds()), settings, values: settings.map(s => s.def), outside: '', climate: null, faces: settings.map(() => 1 + Math.floor(Math.random() * 6)) };
+  if (!TPL) {
+    const settings = JSON.parse(E.templateSettings()), kinds = JSON.parse(E.templateKinds());
+    TPL = { kinds, settings, values: settings.map(s => s.def), outside: '', climate: null, faces: settings.map(() => 1 + Math.floor(Math.random() * 6)), dim: 0, dims: [] };
+    // Each dimension keeps its own settings and template (TemplatesScreen.ALL_PARAMS, LAST_KIND).
+    TPL.dims = [0, 1, 2].map(d => ({ values: settings.map(s => s.def), outside: '', climate: null, kind: d === 0 ? ui.kind : kinds.findIndex(k => k.dim === d) }));
+  }
+  if (TPL.dim !== S.dim) {
+    TPL.dims[TPL.dim] = { values: TPL.values, outside: TPL.outside, climate: TPL.climate, kind: ui.kind };
+    const n = TPL.dims[S.dim];
+    TPL.values = n.values; TPL.outside = n.outside; TPL.climate = n.climate; ui.kind = n.kind; TPL.dim = S.dim;
+  }
   return TPL;
+}
+const outsideName = (r, k) => r === 'OCEAN' && TPL.kinds[k].dim === 1 ? 'Lava sea' : OUTSIDE_NAMES[r];
+/** A template code: the dimension it is for, its template, settings and seed, then it is built at its canvas size (TemplatesScreen.useTemplateCode). */
+function useTemplateCode(text) {
+  const r = E.readTemplateCode(text);
+  if (r.startsWith('!')) return toast(r.slice(1));
+  const c = JSON.parse(r);
+  if (dlg.open) dlg.close();
+  if (c.dim !== S.dim) { setv('dimension', c.dim); refresh(true); }
+  tplInit();
+  ui.kind = c.kind; TPL.values = c.values; TPL.outside = c.outside; TPL.climate = c.climate ? clParse(c.climate) : null; ui.seed = c.seed;
+  const values = TPL.values.slice(), outside = tplOutside(), k = c.kind, seed = c.seed;
+  runJob('Building ' + TPL.kinds[k].title, { op: 'template', names: ui.namesText, kind: k, values, outside, w: c.w, h: c.h, bpp: c.bpp, minY: S.minY, maxY: S.maxY, sea: S.sea, seed },
+    (res, sec) => { const m = E.applyTemplate(res, k, new Int32Array(values), outside, seed, sec); toast(m.replace(/^!/, '') + (c.exact ? '' : '. The code is from another version of the templates: some of it may differ')); refresh(); });
 }
 /** The outside rule, with the template's climate after a '|' (WebMain.params). */
 const tplOutside = () => TPL.outside + (TPL.climate ? '|' + clText(TPL.climate) : '');
@@ -2758,7 +3504,7 @@ function tplShow(px) {
   let at = 0;
   const put = c => {
     const w = px[at], h = px[at + 1];
-    if (c) { c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset + (at + 2) * 4, w * h * 4), w, h), 0, 0); }
+    if (c && w) { c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset + (at + 2) * 4, w * h * 4), w, h), 0, 0); }
     at += 2 + w * h;
   };
   TPL.kinds.forEach((_, i) => put(dlg.querySelector(`[data-mini="${i}"]`)));
@@ -2769,11 +3515,11 @@ function tplShow(px) {
 // left, the settings on the right, share codes and Back / Build in the footer.
 function openTemplates() {
   tplInit();
-  const { kinds, settings } = TPL;
+  const { kinds, settings } = TPL, mine = kinds.map((k, i) => [k, i]).filter(([k]) => k.dim === S.dim);
   const seedText = () => '#' + (BigInt(ui.seed) & 0xFFFFFFn).toString(16).toUpperCase();
   // This template's own settings first (the island group's count and mix), then the ones every template has.
   const owns = i => settings[i].only.includes(ui.kind);
-  const shownSettings = () => settings.map((st, i) => i).filter(i => !settings[i].only.length || owns(i))
+  const shownSettings = () => settings.map((st, i) => i).filter(i => settings[i].applies.includes(ui.kind))
     .sort((a, b) => (owns(a) ? 0 : 1) - (owns(b) ? 0 : 1) || a - b);
   const settingRows = () => {
   let rows = '', section = '';
@@ -2791,16 +3537,16 @@ function openTemplates() {
   let rowsKind = ui.kind;
   dialog('Templates', `
     <div class="tleft">
-      <div class="tkinds">${kinds.map((k, i) => `<button class="tk${i === ui.kind ? ' on' : ''}" data-kind="${i}" title="${esc(k.description)}"><canvas data-mini="${i}" width="8" height="8"></canvas><span class="t">${esc(k.title)}</span></button>`).join('')}</div>
-      <div class="tbig" title="Preview of the template with these settings: rivers in blue, villages in yellow (coarse; Build makes it in full detail)"><canvas id="tBig" width="8" height="8"></canvas><span id="tBusy">...</span></div>
+      <div class="tkinds">${mine.map(([k, i]) => `<button class="tk${i === ui.kind ? ' on' : ''}" data-kind="${i}" title="${esc(k.description)}"><canvas data-mini="${i}" width="8" height="8"></canvas><span class="t">${esc(k.title)}</span></button>`).join('')}</div>
+      <div class="tbig" title="Preview of the template with these settings: rivers in ${S.dim === 1 ? 'light orange' : 'blue'}, villages in yellow (coarse; Build makes it in full detail)"><canvas id="tBig" width="8" height="8"></canvas><span id="tBusy">...</span></div>
       <p class="soft" id="tDesc"></p>
     </div>
     <div class="tright">
-      <div class="trh"><span class="lbl">Settings</span><button id="tReset" title="Reset settings: every setting back to the template's own">Reset</button></div>
+      <div class="trh"><span class="lbl">Settings</span><button id="tCode" title="Copy this template, seed and settings as one line for chat: Load code builds the same world. For a painting you changed by hand, copy its share code">Copy template code</button><button id="tReset" title="Reset settings: every setting back to the template's own">Reset</button></div>
       <div class="tset"><div class="tsrows">${settingRows()}</div><div class="tsr out"><label>Climate</label><button id="tClim"><span class="t"></span></button></div><div class="tsr out"><label>Outside</label><button id="tOut" title="What lies past the painted canvas (click for the next choice)"></button></div></div>
     </div>`,
     `<button id="sCopy" title="Copy this painting as a code to send to a friend"></button>
-     <button id="sLoad" title="Load a painting code you copied (replaces this painting; Ctrl+Z brings it back)"></button><span class="grow"></span>`,
+     <button id="sLoad" title="Load a painting code or a template code you copied (replaces this painting; Ctrl+Z brings it back)"></button><span class="grow"></span>`,
     { w: 640, h: 340, head: `<span class="grow"></span><span class="soft" id="tSeed"></span>
       <button id="tShuffle" title="Shuffle: new shapes for the same settings (another seed)">Shuffle</button>
       <button id="tRandom" title="Randomize all: new seed and every setting rolled (the template stays)"></button>`,
@@ -2815,7 +3561,7 @@ function openTemplates() {
     dlg.classList.toggle('tnarrow', narrow);
     const lw = narrow ? w - 8 : Math.max(120, Math.min(230, Math.floor(w * 2 / 5))), top = 20, bottom = h - 33;
     // The templates: a scrolling list about half the height (at least 3 rows), the preview below (as in game).
-    const kr = 16, content = kinds.length * kr, kh = Math.min(content, Math.max(kr * 3, Math.floor((bottom - top) * 45 / 100)));
+    const kr = 16, content = mine.length * kr, kh = Math.min(content, Math.max(kr * 3, Math.floor((bottom - top) * 45 / 100)));
     // The preview gives up height so the whole description shows under it (down to a 48 px preview).
     const descLines = wrapLines(kinds[ui.kind].description, lw).length;
     const py = top + kh + 3, ps = narrow ? Math.min(lw, 160) : Math.max(16, Math.min(lw, Math.max(Math.min(48, bottom - py - 20), bottom - py - 4 - descLines * 9)));
@@ -2824,7 +3570,7 @@ function openTemplates() {
     list.classList.toggle('scrolls', content > kh);
     if (!list.dataset.shown) { // the picked template scrolled into view once, on open
       list.dataset.shown = '1';
-      const at = ui.kind * kr * G;
+      const at = Math.max(0, mine.findIndex(([, i]) => i === ui.kind)) * kr * G;
       if (at < list.scrollTop) list.scrollTop = at;
       if (at + kr * G > list.scrollTop + kh * G) list.scrollTop = at + kr * G - kh * G;
     }
@@ -2832,6 +3578,7 @@ function openTemplates() {
     rowW = narrow ? w - 8 : w - 4 - (4 + lw + 8);
     cols();
     bind('tRandom', w < 360 ? 'Random' : 'Randomize all');
+    bind('tCode', textW('Settings') + textW('Copy template code') + textW('Reset') + 32 <= rowW ? 'Copy template code' : 'Copy');
     bind('sCopy', w < 460 ? 'Copy code' : 'Copy share code'); bind('sLoad', w < 460 ? 'Paste code' : 'Load code');
     $('tSeed').hidden = w < 260;
   };
@@ -2866,7 +3613,7 @@ function openTemplates() {
     dlg.style.setProperty('--vw', valW * G + 'px');
   }
   layout();
-  const outsideText = () => TPL.outside ? OUTSIDE_NAMES[TPL.outside] : `Template's own (${OUTSIDE_NAMES[kinds[ui.kind].outside]})`;
+  const outsideText = () => TPL.outside ? outsideName(TPL.outside, ui.kind) : `Template's own (${outsideName(kinds[ui.kind].outside, ui.kind)})`;
   const showValue = i => {
     const v = TPL.values[i], el = $('tv' + i);
     let t = E.templateShow(i, v, new Int32Array(TPL.values));
@@ -2898,7 +3645,15 @@ function openTemplates() {
   });
   dlg.querySelector('.tset').addEventListener('click', e => { const d = e.target.closest('[data-roll]'); if (d) roll(+d.dataset.roll); });
   // Outside: a button that steps through the choices, as in game (the template's own first).
-  $('tOut').onclick = () => { const ks = Object.keys(OUTSIDE_NAMES); TPL.outside = ks[(ks.indexOf(TPL.outside) + 1) % ks.length]; changed(); };
+  $('tOut').onclick = () => {
+    const ks = Object.keys(OUTSIDE_NAMES); TPL.outside = ks[(ks.indexOf(TPL.outside) + 1) % ks.length];
+    if (TPL.outside === 'OCEAN' && S.dim === 2) TPL.outside = 'VOID'; // no sea in the End
+    changed();
+  };
+  $('tCode').onclick = async () => {
+    const code = E.templateCode(ui.kind, new Int32Array(TPL.values), tplOutside(), ui.seed);
+    try { await navigator.clipboard.writeText(code); toast('Copied (' + code.length + ' characters, one chat line)'); } catch { openShare('show', code); }
+  };
   dlg.querySelector('.tkinds').onclick = e => { const b = e.target.closest('[data-kind]'); if (b && +b.dataset.kind !== ui.kind) { ui.kind = +b.dataset.kind; changed(); } };
   $('tShuffle').onclick = () => { ui.seed = newSeed(); changed(); };
   $('tRandom').onclick = () => {
@@ -2926,6 +3681,7 @@ function openTemplates() {
     // As in game the code comes from the clipboard; where the browser won't hand it over, the Share screen takes it pasted.
     let text = '';
     try { text = (await navigator.clipboard.readText()).trim(); } catch { /* not allowed here */ }
+    if (E.isTemplateCode(text)) return useTemplateCode(text);
     if (!/^(LAND1|CWP1)-/.test(text)) return openShare('paste');
     const m = E.loadCode(text);
     if (m.startsWith('!')) return toast(m.slice(1));
@@ -2980,7 +3736,7 @@ function openClimate(tpl) {
   // Over another screen (Templates): that one closes first, then this opens.
   if (dlg.open) { dlg.addEventListener('close', () => openClimate(tpl), { once: true }); dlg.close(); return; }
   dialog(`<span class="t">${title}</span>`, `<div class="cpv"><div class="cbox"><canvas id="cPic" width="8" height="8"></canvas><canvas id="cMark"></canvas></div></div>
-    <div class="ccol" id="cCol"></div>`, foot, { w: 560, h: 330, back: 'Cancel', main });
+    <div class="ccol" id="cCol"></div>`, foot, { w: 560, h: 330, back: 'Cancel', main, sprite: 'FROST' });
   dlg.classList.add('climscreen');
   if (tpl) { // as in game: Cancel on the left, Template's own and Use on the right
     const df = dlg.querySelector('.df'), back = df.querySelector('[data-close]');
@@ -3175,7 +3931,7 @@ function openShare(mode, code) {
   dialog('Share', `
     <div class="lbl">Share code</div>
     <p class="soft">A code holds the whole painting. Load it in the painter in game (Templates, Load code) or here.</p>
-    <textarea id="sText" placeholder="Paste a LAND1- or CWP1- code here (Ctrl+V)"></textarea>
+    <textarea id="sText" placeholder="Paste a LAND1- painting code or a LANDT- template code here (Ctrl+V)"></textarea>
     <div class="grid2"><button id="sCopy">Copy share code</button><button id="sLoad">Load pasted code</button></div>
     <div class="soft" id="sMsg"></div>
     <div class="lbl">Painting file (.landpaint)</div>
@@ -3189,7 +3945,7 @@ function openShare(mode, code) {
     try { await navigator.clipboard.writeText(c); msg('Copied (' + (c.length < 10000 ? c.length + ' characters' : Math.round(c.length / 1024) + ' KB') + ')'); }
     catch { $('sText').select(); msg('The browser blocked copying: the code is selected above, press Ctrl+C.'); }
   };
-  $('sLoad').onclick = () => { const m = E.loadCode($('sText').value.trim()); if (m.startsWith('!')) return msg(m.slice(1)); dlg.close(); toast(m); refresh(); };
+  $('sLoad').onclick = () => { if (E.isTemplateCode($('sText').value)) return useTemplateCode($('sText').value.trim()); const m = E.loadCode($('sText').value.trim()); if (m.startsWith('!')) return msg(m.slice(1)); dlg.close(); toast(m); refresh(); };
   $('sSave').onclick = () => saveCwpm();
   $('sOpen').onclick = () => $('fileIn').click();
 }
@@ -3795,4 +4551,1038 @@ async function openSaves() {
     saves = saves.filter(s => s !== p); savePick = null; msg('Deleted ' + p.name); up();
   };
   up(); $('svName').focus();
+}
+
+// ---- the game's FormScreen: a full-window screen with a header and cards ---------------------------------------------
+// Each screen draws itself from its state into its cards (render()), as the game's draw() does every frame; columns keep
+// their scroll. Buttons carry data-f="name" (and data-v) and go to the screen's act(name, value, button).
+const F = {
+  heading: (name, on, flip, tip) => `<div class="fh"><span>${esc(name)}</span>${on === undefined || on === null ? '' : `<button class="fsw${on ? ' on' : ''}" data-f="${flip}" title="${esc(tip || '')}">${on ? 'On' : 'Off'}</button>`}</div>`,
+  btn: (label, act, o = {}) => `<button class="fb${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}" data-f="${act}"${o.v !== undefined ? ` data-v="${esc(String(o.v))}"` : ''}${o.off ? ' disabled' : ''} title="${esc(o.tip || '')}"${o.style ? ` style="${o.style}"` : ''}>${esc(label)}</button>`,
+  /** Buttons beside each other over as many rows as their labels need (FormScreen.choice). */
+  choice(w, labels, tips, on, act) {
+    const widest = Math.max(...labels.map(l => textW(l) + 6));
+    let per = Math.max(1, Math.min(labels.length, Math.floor((w + 2) / (widest + 2))));
+    while (per > 2 && labels.length % per === 1) per--;
+    return `<div class="fch" style="--per:${per}">${labels.map((l, i) => F.btn(l, act, { v: i, on: i === on, tip: tips && tips[i] })).join('')}</div>`;
+  },
+  /** A label with its value at the right end and a slider under it (FormScreen.slider), 0..1000. */
+  slider: (label, value, v, act, tip) => `<div class="fsl"><div class="fsr"><span class="soft">${esc(label)}</span><span>${esc(value)}</span></div>` +
+    `<input type="range" min="0" max="1000" step="1" value="${Math.round(Math.max(0, Math.min(1, v)) * 1000)}" data-fs="${act}" title="${esc(tip || '')}"></div>`,
+  hint: t => `<p class="fhint">${esc(t)}</p>`,
+  /** A list of rows ([id, name, colour, note]) with the picked one lit (FormScreen.list). */
+  list: (rows, picked, act, cls = '', none = 'Nothing found') => `<div class="flist ${cls}">${rows.length ? rows.map(([id, n, c, note]) => `<button class="row${id === picked ? ' on' : ''}" data-f="${act}" data-v="${esc(id)}" title="${esc(id.startsWith('#') ? '' : id)}">` +
+    `<i class="sw" style="background:${hex(c)}"></i><span class="t">${esc(n)}</span>${note ? `<span class="tag">${esc(note)}</span>` : ''}</button>`).join('') : `<div class="soft empty">${esc(none)}</div>`}</div>`
+};
+/**
+ * Opens a form screen. o: {title, sprite, head: () => [[label, act, opts]] right to left, cards: () => [{cls, html}],
+ * act(name, value, el), slide(name, f, el, done), keys(e), close(), after()}.
+ */
+function openForm(o) {
+  E.action('endStroke');
+  dlg.innerHTML = `<div class="panel fhead"><span class="ft"><span class="ftp">${o.sprite ? spriteImg(o.sprite) : ''}</span><span class="ftt"></span></span><span class="fhb"></span></div><div class="fbody"></div><div class="ftoast" hidden></div>`;
+  dlg.className = 'form';
+  const head = dlg.querySelector('.fhb'), body = dlg.querySelector('.fbody'), title = dlg.querySelector('.ftt');
+  let toastT;
+  const form = {
+    render() {
+      head.innerHTML = o.head().map(([l, a, opt]) => F.btn(l, a, opt)).reverse().join('');
+      title.textContent = o.title;
+      const cards = o.cards();
+      // Each card keeps its scroll while it is drawn anew.
+      const kept = [...body.children].map(c => c.scrollTop);
+      if (body.children.length !== cards.length) body.innerHTML = cards.map(() => '<div class="panel fcard"></div>').join('');
+      cards.forEach((c, i) => { const el = body.children[i]; el.className = 'panel fcard ' + (c.cls || ''); if (el.dataset.h !== c.html) { el.innerHTML = c.html; el.dataset.h = c.html; } el.scrollTop = kept[i] || 0; });
+      for (const r of body.querySelectorAll('input[type=range]')) r.style.setProperty('--p', r.value / 10 + '%');
+      fitButtons(dlg);
+      o.after && o.after(body, form);
+    },
+    toast(t) {
+      if (!t) return;
+      const el = dlg.querySelector('.ftoast'); el.textContent = t; el.hidden = false;
+      clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 4000);
+    }
+  };
+  dlg.onclick = e => {
+    const b = e.target.closest('[data-f]'); if (!b || b.disabled) return;
+    o.act(b.dataset.f, b.dataset.v, b); form.render();
+  };
+  dlg.oninput = e => {
+    const r = e.target.closest('[data-fs]'); if (!r) return;
+    r.style.setProperty('--p', r.value / 10 + '%');
+    o.slide(r.dataset.fs, r.value / 1000, r, false); form.render();
+  };
+  dlg.onchange = e => { const r = e.target.closest('[data-fs]'); if (r && o.slide) { o.slide(r.dataset.fs, r.value / 1000, r, true); form.render(); } };
+  dlg.onkeydown = e => { if (o.keys && o.keys(e)) { e.preventDefault(); e.stopPropagation(); form.render(); } };
+  dlg.onclose = null;
+  dlg.addEventListener('close', () => { dlg.oninput = dlg.onchange = dlg.onkeydown = dlg.onclick = null; o.close && o.close(); refresh(true); }, { once: true });
+  if (!dlg.open) { dlg.showModal(); document.activeElement?.blur(); }
+  form.render();
+  return form;
+}
+
+// ---- the dragon arena maker (ArenaScreen) ------------------------------------------------------------------------------
+const ARENA_PRESETS = [['The game\'s own', 'Ten pillars in a wide ring, two of them caged.'], ['Tight ring', 'Eight pillars close round the middle: short shots, and no room when the dragon lands.'],
+  ['Rising spiral', 'Twelve pillars winding outwards, each taller than the last.'], ['Two camps', 'Two groups facing each other: while you clear one side, the other heals the dragon.'],
+  ['Stone forest', 'Crystals hidden between pillars that hold nothing: cover for you, and hard to aim.'], ['Iron crown', 'Six tall pillars, every crystal caged: you have to climb.'],
+  ['Crater', 'The fight sinks into a bowl, with the pillars up on its rim.'], ['Fortress', 'A keep behind a moat over the void, with four ways across.'],
+  ['Broken isles', 'Every pillar on an island of its own, joined by narrow paths.']];
+const ARENA_GROUNDS = ['As the game makes it', 'As I paint it', 'Hills', 'Crater', 'Moat', 'Islands'];
+const ARENA_GROUND_TIPS = ['The End\'s own island. What you paint there keeps the usual limits: no holes, no high ground',
+  'Paint hills up to Y 84 and holes right into the arena with the Land height and Void layers. Only the middle and the ground under pillars always stay',
+  'Rolling hills to hide behind. The dragon flies higher over them', 'The middle lies in a bowl with a high rim round it',
+  'A ring of nothing round the middle, with four ways across', 'Nothing but islands: one in the middle and one under every pillar'];
+const ARENA = { HALF: 108, OUTER: 90, RING: 60, RING_POINTS: 12, HEAL: 41, FLIGHT_LOW: 73, FLIGHT_HIGH: 93, MIN_TOP: 70, MAX_TOP: 120, MIN_R: 2, MAX_R: 7, GATE_X: 100,
+  OBSIDIAN: '#2b2140', OBSIDIAN_LIT: '#5a4684', CRYSTAL: '#ff7ad9', BARS: '#b9bac8', HEALS: '#ff7ad9', ROUND: '#8c80a4', LOW: 60, HIGH: 124, STEPS: 120 };
+/** ARGB pixels into a canvas. */
+function argbCanvas(px, n, cv) {
+  cv = cv || document.createElement('canvas'); cv.width = n; cv.height = n;
+  const g = cv.getContext('2d'), im = g.createImageData(n, n), d = new Uint32Array(im.data.buffer);
+  for (let i = 0; i < n * n; i++) { const c = px[i]; d[i] = (c & 0xFF00FF00) | (c & 0xFF) << 16 | (c >> 16 & 0xFF); }
+  g.putImageData(im, 0, 0);
+  return cv;
+}
+const arenaSmall = [];
+let arenaCrystals = null;
+const ARENA_PRESET_CRYSTALS = () => arenaCrystals ??= JSON.parse(E.arenaPresetCrystals());
+/** Listeners a screen adds to the dialog, all taken off when it closes (the dialog is shared by every screen). */
+function dlgOn(type, fn, opts) {
+  dlg.addEventListener(type, fn, opts);
+  dlg.addEventListener('close', () => dlg.removeEventListener(type, fn, opts), { once: true });
+}
+function openArena() {
+  E.arenaOpen();
+  let A = JSON.parse(E.arenaState()), drag = null;
+  const pic = document.createElement('canvas');
+  let picKey = '';
+  const st = () => { A = JSON.parse(E.arenaState()); if (A.toast) form.toast(A.toast); };
+  const doIt = (w, a = 0, b = 0, c = 0, d = 0) => { E.arenaDo(w, a, b, c, d); st(); };
+  const wide = () => innerWidth / G >= 420;
+  const ready = () => ARENA_PRESETS.map(([l, about], i) => {
+    if (!arenaSmall[i]) arenaSmall[i] = argbCanvas(E.arenaPicture(i, 6, false, false), 36).toDataURL();
+    return `<button class="fready${A.preset === i ? ' on' : ''}" data-f="preset" data-v="${i}" title="${esc(about)}"><img src="${arenaSmall[i]}" alt=""><span><b>${esc(l)}</b><i>${ARENA_PRESET_CRYSTALS()[i]} crystals</i></span></button>`;
+  }).join('');
+  const land = w => {
+    let h = F.heading('Ground') + ARENA_GROUNDS.map((g, i) => F.btn(g, 'ground', { v: i, on: A.ground === i, tip: ARENA_GROUND_TIPS[i] })).join('');
+    if (A.ground >= 2) {
+      const s = A.strength, what = ['', '', 'Hill height', 'Depth', 'Moat width', 'Gaps'][A.ground];
+      const value = A.ground === 2 ? 6 + Math.trunc(17 * s / 100) + ' blocks' : A.ground === 3 ? 8 + Math.trunc(20 * s / 100) + ' blocks' : A.ground === 4 ? 8 + Math.trunc(16 * s / 100) + ' blocks' : s < 34 ? 'narrow' : s < 67 ? 'wide' : 'widest';
+      h += F.slider(what, value, s / 100, 'strength', 'How much of it');
+      if (A.ground === 5 || A.ground === 4) h += F.btn(A.paths ? 'Paths: on' : 'Paths: off', 'paths', { on: A.paths, tip: A.ground === 5
+        ? 'Narrow paths to every island. Without them you need blocks or ender pearls; the way in always stays' : 'Narrow paths to pillars that stand in the moat. The four ways across always stay' });
+    }
+    return h;
+  };
+  const fight = () => {
+    const n = A.pillars.length, c = A.crystals, healed = A.healed / 1000;
+    let h = `<div class="fv">${n + (n === 1 ? ' pillar' : ' pillars')}</div>` + F.hint(c + (c === 1 ? ' crystal' : ' crystals') + (A.caged === 0 ? ', none caged' : ', ' + A.caged + ' caged')) +
+      `<div class="fheal"><i style="width:${healed * 100}%"></i></div>` + F.hint(c === 0 ? 'Nothing heals the dragon: a short fight' : healed > 0.995 ? 'Heals all the way round' : 'Heals on ' + Math.round(healed * 100) + '% of its round');
+    if (A.chained > 0) h += F.hint(A.chained === 1 ? 'Two crystals are so close that one sets off the other' : A.chained + ' pairs of crystals are so close that one sets off the other');
+    return h;
+  };
+  const pillar = w => {
+    let h = F.heading('Pillar');
+    if (A.picked < 0) return h + F.hint('Click the map to put one down, drag to move it, right-click to take it away.');
+    const [, , r, top, cr, real, heals, lifts] = A.pillars[A.picked];
+    h += F.choice(w, ['None', 'Open', 'Caged'], ['A bare pillar: cover from the dragon and its breath', 'A crystal in the open: one arrow is enough', 'A crystal behind iron bars: hard to hit from below'], cr, 'crystal');
+    h += F.slider('Height', 'Y ' + top, (top - ARENA.MIN_TOP) / (ARENA.MAX_TOP - ARENA.MIN_TOP), 'top', 'Where its top is. The game\'s own go from Y 76 to 103. The wheel over the map does this too');
+    h += F.slider('Width', 2 * r + 1 + ' blocks', (r - ARENA.MIN_R) / (ARENA.MAX_R - ARENA.MIN_R), 'radius', 'Wide ones hide more of you, slim ones are harder to stand on');
+    if (real > top) h += F.hint('The ground there pushes it up to Y ' + real);
+    if (cr) h += F.hint('Heals on ' + heals + '% of the dragon\'s round');
+    if (lifts) h += F.hint('It stands where the dragon flies: it climbs over the top');
+    h += `<div class="soft fsmall">Repeat round the middle</div><div class="fch" style="--per:5">${[2, 3, 4, 6, 8].map(n => F.btn(n + 'x', 'repeat', { v: n, tip: 'This pillar ' + n + ' times, evenly round the middle' })).join('')}</div>`;
+    return h + F.btn('Remove', 'remove', { tip: 'Take this pillar away (Delete, or right-click it)' });
+  };
+  const form = openForm({
+    title: 'Dragon arena', sprite: 'ARENA',
+    head: () => [['Done', 'done', { cls: 'go', tip: 'Keep this arena (Esc). Undo in the painter takes it back' }],
+      ['Surprise me', 'surprise', { tip: 'An arena nobody made up: other pillars on other ground with every click' }],
+      ['Undo', 'undo', { off: !A.canUndo, tip: 'Take the last change here back (Ctrl+Z, Ctrl+Y brings it back)' }]],
+    cards: () => {
+      const rw = Math.round(dlg.clientWidth / G), colR = wide() ? Math.max(118, Math.min(180, Math.round(rw * 0.27))) : Math.max(118, Math.round(rw * 0.42));
+      const colL = Math.max(112, Math.min(170, Math.round(rw * 0.26)));
+      const out = [];
+      if (wide()) out.push({ cls: 'acol', html: `<div class="fv">Ready-made</div>${ready()}` + land(colL - 14) });
+      out.push({ cls: 'amid', html: '<div class="abox"><canvas id="arMap"></canvas></div><canvas id="arSide"></canvas>' });
+      out.push({ cls: 'acol', html: fight() + pillar(colR - 14) + (wide() ? '' : F.heading('Ready-made') + ready() + land(colR - 14)) });
+      dlg.style.setProperty('--acl', colL * G + 'px'); dlg.style.setProperty('--acr', colR * G + 'px');
+      return out;
+    },
+    after: (b, fm) => drawArenaMaker(fm),
+    act(f, v) {
+      if (f === 'done') return dlg.close();
+      if (f === 'undo') return doIt('undo');
+      if (f === 'surprise') return doIt('surprise');
+      if (f === 'preset') return doIt('preset', +v);
+      if (f === 'ground') return doIt('ground', +v);
+      if (f === 'paths') return doIt('paths');
+      if (f === 'crystal') return doIt('crystal', +v);
+      if (f === 'repeat') return doIt('repeat', +v);
+      if (f === 'remove') return doIt('remove');
+    },
+    slide(f, x, el, done) {
+      if (!el.dataset.held) { el.dataset.held = '1'; E.arenaDo('hold', 0, 0, 0, 0); }
+      if (f === 'strength') E.arenaDo('strength', Math.round(x * 100), 0, 0, 0);
+      if (f === 'top') E.arenaDo('top', ARENA.MIN_TOP + Math.round(x * (ARENA.MAX_TOP - ARENA.MIN_TOP)), 0, 0, 0);
+      if (f === 'radius') E.arenaDo('radius', ARENA.MIN_R + Math.round(x * (ARENA.MAX_R - ARENA.MIN_R)), 0, 0, 0);
+      if (done) { delete el.dataset.held; E.arenaDo('release', 0, 0, 0, 0); }
+      st();
+    },
+    keys(e) {
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === 'z') { doIt(e.shiftKey ? 'redo' : 'undo'); return true; }
+      if ((e.ctrlKey || e.metaKey) && k === 'y') { doIt('redo'); return true; }
+      if (e.key === 'Delete' && A.picked >= 0) { doIt('remove'); return true; }
+      return false;
+    },
+    close() { E.arenaDone(); }
+  });
+  // The map and the heights: drawn in their own pixels, at the game's scale.
+  function drawArenaMaker(form) {
+    const mapCv = $('arMap'), side = $('arSide'); if (!mapCv) return;
+    const card = mapCv.closest('.fcard'), cw = Math.round(card.clientWidth / G), ch = Math.round(card.clientHeight / G);
+    const sh = Math.max(40, Math.min(74, Math.round(ch / 4))), box = Math.max(40, Math.min(cw - 8, ch - sh - 12));
+    mapCv.width = box * G; mapCv.height = box * G; mapCv.style.width = box * G + 'px'; mapCv.style.height = box * G + 'px';
+    side.width = (cw - 8) * G; side.height = (ch - box - 12) * G; side.style.width = side.width + 'px'; side.style.height = side.height + 'px';
+    form.box = box; form.sideW = cw - 8; form.sideH = ch - box - 12;
+    const key = JSON.stringify([A.pillars, A.ground, A.strength, A.paths]);
+    if (key !== picKey) { picKey = key; argbCanvas(E.arenaPicture(-2, 1, false, false), 2 * ARENA.HALF, pic); }
+    const g = mapCv.getContext('2d');
+    g.imageSmoothingEnabled = false; g.setTransform(G, 0, 0, G, 0, 0);
+    g.drawImage(pic, 0, 0, box, box);
+    const sx = b => (b + ARENA.HALF) * box / (2 * ARENA.HALF);
+    const dot = (bx, bz, size, col) => { g.fillStyle = col; g.fillRect(Math.round(sx(bx)) - (size >> 1), Math.round(sx(bz)) - (size >> 1), size, size); };
+    const boxB = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect(Math.round(sx(x0)), Math.round(sx(z0)), Math.round(sx(x1)) - Math.round(sx(x0)), Math.round(sx(z1)) - Math.round(sx(z0))); };
+    for (let k = 0; k < 90; k++) { const a = 2 * Math.PI * k / 90; dot(ARENA.OUTER * Math.cos(a), ARENA.OUTER * Math.sin(a), 1, 'rgba(255,255,255,.5)'); }
+    for (let k = 0; k < ARENA.STEPS; k++) {
+      const t = (k + 0.5) / ARENA.STEPS * ARENA.RING_POINTS, i = Math.floor(t), a = 2 * Math.PI * i / ARENA.RING_POINTS, b = 2 * Math.PI * (i + 1) / ARENA.RING_POINTS, f = t - i;
+      dot(ARENA.RING * (Math.cos(a) * (1 - f) + Math.cos(b) * f), ARENA.RING * (Math.sin(a) * (1 - f) + Math.sin(b) * f), 2, A.round[k] ? ARENA.HEALS : ARENA.ROUND);
+    }
+    boxB(-3, -3, 4, 4, '#4a4a4a'); boxB(-2, -2, 3, 3, '#101018'); boxB(ARENA.GATE_X - 2, -2, ARENA.GATE_X + 3, 3, ARENA.OBSIDIAN);
+    const frame = (x0, z0, x1, z1, col) => { const a = Math.round(sx(x0)), b = Math.round(sx(z0)), c = Math.round(sx(x1)), d = Math.round(sx(z1)); g.fillStyle = col;
+      g.fillRect(a, b, c - a, 1); g.fillRect(a, d - 1, c - a, 1); g.fillRect(a, b + 1, 1, d - b - 2); g.fillRect(c - 1, b + 1, 1, d - b - 2); };
+    if (A.picked >= 0) {
+      const [x, z, r, , cr] = A.pillars[A.picked];
+      if (cr) frame(x - ARENA.HEAL, z - ARENA.HEAL, x + ARENA.HEAL + 1, z + ARENA.HEAL + 1, 'rgba(255,122,217,.56)');
+      frame(x - r - 2, z - r - 2, x + r + 3, z + r + 3, '#fff');
+    }
+    // The heights, in the order the dragon passes them, against where it flies.
+    const s = side.getContext('2d'), w = form.sideW, h = form.sideH;
+    s.setTransform(G, 0, 0, G, 0, 0); s.fillStyle = '#171120'; s.fillRect(0, 0, w, h);
+    const lv = l => h - Math.round((l - ARENA.LOW) * h / (ARENA.HIGH - ARENA.LOW));
+    s.fillStyle = 'rgba(176,124,232,.25)'; s.fillRect(0, lv(ARENA.FLIGHT_HIGH), w, lv(ARENA.FLIGHT_LOW) - lv(ARENA.FLIGHT_HIGH));
+    s.fillStyle = '#ddDDa2'; s.fillRect(0, lv(ARENA.LOW + 1.5), w, h);
+    A.order.forEach((pi, k) => {
+      const [, , r, , cr, real] = A.pillars[pi], n = A.order.length;
+      const cx = Math.floor((k + 0.5) * w / n), hw = Math.max(1, Math.min(r, Math.floor(w / n / 2) - 1)), t = lv(real), on = pi === A.picked;
+      s.fillStyle = on ? '#fff' : ARENA.OBSIDIAN_LIT; s.fillRect(cx - hw, t, 2 * hw + 1, h - t);
+      s.fillStyle = ARENA.OBSIDIAN; s.fillRect(cx - hw + 1, t + 1, 2 * hw - (on ? 1 : 0), h - t);
+      if (cr) { s.fillStyle = ARENA.CRYSTAL; s.fillRect(cx - 1, t - 4, 3, 3); }
+      if (cr === 2) { s.fillStyle = ARENA.BARS; s.fillRect(cx - 3, t - 6, 7, 1); s.fillRect(cx - 3, t - 5, 1, 5); s.fillRect(cx + 3, t - 5, 1, 5); }
+    });
+    mapCv.title = ''; side.title = 'How high the pillars are, in the order the dragon passes them. Drag one up or down. The violet band is where it flies: Y ' + ARENA.FLIGHT_LOW + ' to ' + ARENA.FLIGHT_HIGH;
+  }
+  const blockAt = e => { const r = $('arMap').getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 * ARENA.HALF - ARENA.HALF, ((e.clientY - r.top) / r.height) * 2 * ARENA.HALF - ARENA.HALF]; };
+  const levelAt = e => { const r = $('arSide').getBoundingClientRect(); return ARENA.LOW + (r.bottom - e.clientY) * (ARENA.HIGH - ARENA.LOW) / r.height; };
+  const room = () => 3.0 * 2 * ARENA.HALF / (form.box || 200);
+  dlgOn('contextmenu', e => { if (e.target.id === 'arMap') e.preventDefault(); });
+  dlgOn('pointerdown', e => {
+    if (e.target.id === 'arMap') {
+      const [bx, bz] = blockAt(e);
+      doIt('pressMap', bx, bz, e.button === 2 ? 1 : 0, room());
+      if (e.button === 0) { drag = 'map'; e.target.setPointerCapture(e.pointerId); }
+      form.render();
+    } else if (e.target.id === 'arSide' && e.button === 0 && A.pillars.length) {
+      const r = e.target.getBoundingClientRect();
+      doIt('pressHeights', (e.clientX - r.left) / r.width, levelAt(e));
+      drag = 'side'; e.target.setPointerCapture(e.pointerId); form.render();
+    }
+  });
+  dlgOn('pointermove', e => {
+    if (drag === 'map') { const [bx, bz] = blockAt(e); doIt('dragMap', bx, bz); form.render(); }
+    else if (drag === 'side') { doIt('dragHeights', levelAt(e)); form.render(); }
+    else if (e.target.id === 'arMap') { // the game's tooltip over a pillar or the way in
+      const [bx, bz] = blockAt(e);
+      const over = A.pillars.some(([x, z, r]) => Math.hypot(x - (bx - 0.5), z - (bz - 0.5)) - r - room() < 0);
+      e.target.title = over ? 'Drag to move it, right-click to take it away. The wheel makes it higher or lower' : Math.hypot(bx - ARENA.GATE_X, bz) < 6 ? 'Players arrive here' : '';
+    }
+  });
+  dlgOn('pointerup', () => { if (drag) { drag = null; doIt('release'); form.render(); } });
+  dlgOn('wheel', e => {
+    if (e.target.id !== 'arMap') return;
+    e.preventDefault();
+    const [bx, bz] = blockAt(e); doIt('wheel', bx, bz, e.deltaY < 0 ? 1 : -1, room()); form.render();
+  }, { passive: false });
+  addEventListener('resize', form.render);
+  dlg.addEventListener('close', () => removeEventListener('resize', form.render), { once: true });
+}
+
+// ---- chest loot (LootScreen): the player's loot tables and which of the game's they stand in for -----------------------
+/** Tables saved for every painting (the game's landsmith/loot folder): [{name, items}] kept in this browser. */
+async function lootLibrary() {
+  if (ui.lootLib) return ui.lootLib;
+  ui.lootLib = [];
+  try {
+    const all = await dbDo('kv', st => st.get('lootLibrary'));
+    for (const b of all || []) { const r = E.lootRead(new Int8Array(b)); if (r) { const [name, items] = JSON.parse(r); ui.lootLib.push({ name, items, bytes: b }); } }
+  } catch (e) { /* storage off */ }
+  return ui.lootLib;
+}
+async function keepLootLibrary() {
+  ui.lootLib.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  try { await dbDo('kv', st => st.put(ui.lootLib.map(e => e.bytes), 'lootLibrary')); } catch (e) { /* kept until the page closes */ }
+}
+/** .landloot files added to the library: how many could be read. */
+async function addLootFiles(files) {
+  await lootLibrary();
+  let n = 0;
+  for (const f of files) {
+    const buf = await f.arrayBuffer(), r = E.lootRead(new Int8Array(buf));
+    if (!r) continue;
+    const [name, items] = JSON.parse(r);
+    ui.lootLib = ui.lootLib.filter(e => e.name.toLowerCase() !== name.toLowerCase());
+    ui.lootLib.push({ name, items, bytes: buf }); n++;
+  }
+  if (n) await keepLootLibrary();
+  return n;
+}
+const LOOT_ALWAYS = 1000, LOOT_MAX_COUNT = 64, LOOT_MAX_ITEMS = 100, LOOT_OWN = 0xF2C14E;
+const lootChanceAt = f => { const v = f * f * LOOT_ALWAYS, step = v < 20 ? 1 : v < 100 ? 5 : 10; return Math.max(1, Math.round(v / step) * step); };
+const lootChanceSlider = c => Math.sqrt(c / LOOT_ALWAYS);
+const lootCountAt = f => 1 + Math.round(f * f * (LOOT_MAX_COUNT - 1));
+const lootCountSlider = n => Math.sqrt((n - 1) / (LOOT_MAX_COUNT - 1));
+const lootChanceText = c => c >= LOOT_ALWAYS ? 'Always' : c >= 100 && c % 10 === 0 ? c / 10 + '%' : (c / 10).toFixed(1).replace('.0', '') + '%';
+const lootCountText = ([, , min, max]) => max === 1 ? '' : min === max ? '×' + max + '  ' : '×' + min + '-' + max + '  ';
+const prettifyId = p => p.slice(Math.max(p.lastIndexOf('/'), p.indexOf(':')) + 1).replace(/_/g, ' ').replace(/(^| )(.)/g, (m, s, c) => s + c.toUpperCase());
+const parseLootItems = s => s ? s.split(';').map(p => { const f = p.split(','); return [f[0], +f[1], +f[2], +f[3], f[4] === '1']; }) : [];
+const lootItemsText = l => l.map(([i, c, a, b, e]) => [i, c, a, b, e ? 1 : 0].join(',')).join(';');
+function lootItemRow(id) {
+  if (!ui.itemMap) ui.itemMap = new Map(CATALOG.items.map(r => [r[0], r]));
+  return ui.itemMap.get(id);
+}
+
+async function openLoot(ref) {
+  const lib = await lootLibrary();
+  E.lootOpen();
+  let B = JSON.parse(E.lootBook());
+  const L = { tab: 'mine', side: 'items', open: '', item: 0, gameId: '', queries: {}, focus: null, lib };
+  const first = B.tables.find(t => t.ref === ref) || B.tables[0];
+  if (first) L.open = first.id; else L.side = 'start';
+  const re = () => { B = JSON.parse(E.lootBook()); };
+  const table = () => B.tables.find(t => t.id === L.open);
+  const items = t => parseLootItems(t.items);
+  const op = (o, id = '', a = '', n = 0, m = 0) => { const r = E.lootOp(o, id, a, n, m); re(); if (r.startsWith('!')) { form.toast(r.slice(1)); return ''; } return r; };
+  const query = () => L.tab === 'game' ? 'game' : L.side;
+  const q = () => L.queries[query()] || '';
+  const show = id => { L.open = id; L.item = 0; L.side = 'items'; };
+  const swapOf = id => B.swaps.find(s => s[0] === id);
+  const gameRows = () => {
+    const out = B.swaps.map(([id]) => CATALOG.loot.find(e => e[0] === id) || [id, prettifyId(id.slice(id.lastIndexOf('/') + 1)) + ' (not installed)', 0x888888]);
+    out.sort((a, b) => a[1].toLowerCase().localeCompare(b[1].toLowerCase()));
+    return [...out, ...CATALOG.loot.filter(e => !swapOf(e[0]))];
+  };
+  const find = (rows, s) => { s = s.toLowerCase().trim(); return s ? rows.filter(r => r[1].toLowerCase().includes(s) || r[0].toLowerCase().includes(s)) : rows; };
+  const entries = list => list.map((i, k) => {
+    const e = lootItemRow(i[0]), name = e ? e[1] : prettifyId(i[0]) + ' (not installed)';
+    return ['#' + k, i[4] ? name + ', enchanted' : name, e ? e[2] : 0xF0D8C0, lootCountText(i) + lootChanceText(i[1])];
+  });
+  const search = () => `<div class="fsearch"><input data-fi="search" placeholder="Search..." maxlength="64" value="${esc(q())}" spellcheck="false" autocomplete="off"></div>`;
+  const ownRows = () => B.tables.map(t => {
+    const it = items(t), e = it.length ? lootItemRow(it[0][0]) : null, n = B.swaps.filter(s => s[1] === t.id).length;
+    return [t.id, t.name, e ? e[2] : LOOT_OWN, n ? String(n) : ''];
+  });
+
+  const mine = () => {
+    const t = table();
+    return F.list(ownRows(), L.side === 'start' ? '-' : L.open, 'pick', 'lgo', 'No tables yet') +
+      F.btn('+ New...', 'new', { on: L.side === 'start', tip: 'A new loot table: empty, from one you saved, or from any of the game\'s' }) +
+      `<div class="fch" style="--per:2">${F.btn('Copy', 'copy', { off: !t || B.full, tip: 'A second table with the same items, to change' })}${F.btn('Delete', 'delete', { off: !t, tip: 'Delete this table. Chests that were to hold it get their usual loot again' })}</div>`;
+  };
+  const startRows = () => [['', 'Empty table', 0xF4E8D2, ''], ...L.lib.map((e, i) => ['#' + i, e.name, LOOT_OWN, 'saved']), ...CATALOG.loot.map(([id, n, c]) => [id, n, c, ''])];
+  const begin = () => `<div class="fv">Start a new table from</div>` + F.hint('Nothing, one you saved, or a copy of what the game puts in its chests.') + search() +
+    F.list(find(startRows(), q()), '-', 'start') +
+    F.btn('Add .landloot files...', 'files', { tip: 'Tables saved in the game (its landsmith/loot folder) or by friends. Dropping them on this window works too' });
+  const add = t => {
+    const have = new Set(items(t).map(i => i[0])), s = q().toLowerCase().trim();
+    let rows = find(CATALOG.items.map(([id, n, c]) => [id, n, c, have.has(id) ? 'in it' : '']), s);
+    if (s) rows = rows.map((r, i) => [r, i]).sort((a, b) => { const k = r => { const n = r[0][1].toLowerCase(); return n === s ? 0 : n.startsWith(s) ? 1 : 2; }; return k(a) - k(b) || a[1] - b[1]; }).map(r => r[0]);
+    return `<div class="fsr"><span>${esc('Add to ' + t.name)}</span><span class="soft">${items(t).length} in it</span></div>` + search() +
+      F.list(rows.slice(0, 400), '-', 'addItem', 'lgo') + (rows.length > 400 ? F.hint(rows.length - 400 + ' more: search to find them') : '') +
+      F.btn('Back to the table', 'back', { tip: 'Set how likely each item is, and how many' });
+  };
+  const itemsCard = t => {
+    const list = items(t), avg = t.average;
+    L.item = Math.max(0, Math.min(L.item, list.length - 1));
+    const about = !list.length ? 'Empty chests, so far' : avg < 1.05 && avg > 0.95 ? 'About 1 thing in a chest' : avg < 10 ? 'About ' + avg.toFixed(1) + ' things in a chest' : 'About ' + Math.round(avg) + ' things in a chest';
+    let h = `<div class="fsearch"><input data-fi="name" maxlength="32" value="${esc(t.name)}" spellcheck="false" autocomplete="off" title="The table's name"></div>` +
+      `<p class="fhint${avg > 27 ? ' warn' : ''}">${esc(about)}</p>` + F.list(entries(list), '#' + L.item, 'item', 'lgo', 'Add something to put in it') +
+      F.btn('+ Add items...', 'addItems', { tip: 'Any item of the game' });
+    if (!list.length) return h;
+    const i = list[L.item], e = lootItemRow(i[0]), magic = (e && e[3]) || i[4];
+    h += F.slider(e ? e[1] : i[0], i[1] >= LOOT_ALWAYS ? 'every chest' : lootChanceText(i[1]) + ' of chests', lootChanceSlider(i[1]), 'chance', 'How likely a chest has it. Every item has its own chance, whatever else is in there');
+    h += `<div class="fch" style="--per:2">${F.slider('At least', i[2], lootCountSlider(i[2]), 'min', 'The fewest a chest with this item holds')}${F.slider('At most', i[3], lootCountSlider(i[3]), 'max', 'The most a chest with this item holds')}</div>`;
+    return h + `<div class="fch" style="--per:2">${F.btn('Enchanted', 'ench', { on: i[4], off: !magic, tip: magic ? 'With a random enchantment; a book becomes an enchanted book' : 'This item can\'t be enchanted' })}${F.btn('Take out', 'out', { tip: 'Take this item out of the table' })}</div>`;
+  };
+  const games = () => {
+    const rows = find(gameRows(), q()).map(r => { const s = swapOf(r[0]); return [r[0], r[1], r[2], s ? (s[2] ? 'Added' : 'Mine') : '']; });
+    const all = rows.length > 1 && rows.some(r => r[0] === L.gameId);
+    L.shown = rows.map(r => r[0]);
+    return search() + F.list(rows, L.gameId, 'game', 'lgo') +
+      F.btn('Same for these ' + rows.length, 'sameAll', { off: !all, tip: all ? 'Every table in this list gets the setting of the one picked. Search for "village" first, and it is all village chests' : 'Pick a table first' });
+  };
+  const swap = () => {
+    const e = gameRows().find(r => r[0] === L.gameId);
+    if (!e) return `<div class="fv">Chests all over the world</div>` + F.hint('Pick a table on the left to put yours in its place, or add yours to it. It counts for every chest that uses it, in this whole world: '
+      + 'structures of the game and of mods, villages, mine carts. Chests nobody has opened yet change too.') + F.hint('For one building, structure or village only: pick the loot in its own panel in the painter.');
+    const s = swapOf(e[0]), own = ownRows();
+    let h = `<div class="fv">${esc(e[1])}</div><div class="fch" style="--per:3">` + F.btn('As usual', 'swapKind', { v: 0, on: !s, tip: 'What the game puts in it' }) +
+      F.btn('Mine', 'swapKind', { v: 1, on: s && !s[2], off: !own.length, tip: own.length ? 'Your table instead of the usual loot' : 'Make a table first' }) +
+      F.btn('Both', 'swapKind', { v: 2, on: s && s[2], off: !own.length, tip: own.length ? 'The usual loot, and yours on top of it' : 'Make a table first' }) + '</div>';
+    if (!own.length) h += F.btn('Make a table...', 'makeOne', { tip: 'You have no loot table yet to put here' });
+    else h += `<div class="soft fsmall">Which of mine</div>` + F.list(own.map(r => [r[0], r[1], r[2], '']), s ? s[1] : '-', 'which', 'lsm');
+    const c = CATALOG.lootContents[e[0]];
+    h += `<div class="soft fsmall">Usually in it</div>`;
+    if (!c) return h + F.hint('Can\'t be read here.');
+    h += F.list(entries(c.items), '-', '', 'lgo lro');
+    if (c.left > 0) h += F.hint('and ' + c.left + ' more: maps, potions');
+    return h;
+  };
+  const withTable = () => { const s = swapOf(L.gameId); return s ? s[1] : table() ? L.open : B.tables.length ? B.tables[0].id : ''; };
+
+  const form = openForm({
+    title: 'Chest loot', sprite: 'CHEST',
+    head: () => {
+      const t = table(), out = [['Done', 'done', { cls: 'go', tip: 'Back to the painter (Esc)' }], ['Undo', 'undo', { off: !B.canUndo, tip: 'Take back the last change to the loot (Ctrl+Z)' }]];
+      if (L.tab === 'mine' && t && L.side === 'items') {
+        out.push(['Save', 'save', { off: !items(t).length, tip: 'Keep this table for your other paintings in this browser: it is under New in every painting now' }]);
+        out.push(['Download', 'download', { off: !items(t).length, tip: 'This table as a .landloot file: put it in the game\'s landsmith/loot folder, or give it to a friend' }]);
+      }
+      return out;
+    },
+    cards: () => {
+      const rw = Math.round(dlg.clientWidth / G), lw = Math.max(118, Math.min(210, Math.round((rw - 12) * 2 / 5)));
+      dlg.style.setProperty('--lcl', lw * G + 'px');
+      const tabs = `<div class="fch" style="--per:2">${F.btn('Mine', 'tab', { v: 'mine', on: L.tab === 'mine', tip: 'The loot tables you made in this painting' })}${F.btn('The game\'s', 'tab', { v: 'game', on: L.tab === 'game', tip: 'The loot tables of the game: put yours in their place, all over the world' })}</div>`;
+      const t = table();
+      let left, right;
+      if (L.tab === 'mine') {
+        left = tabs + mine();
+        right = L.side === 'add' && t ? add(t) : L.side === 'start' || !t ? begin() : itemsCard(t);
+      } else { left = tabs + games(); right = swap(); }
+      return [{ cls: 'lcol', html: left }, { cls: 'lright', html: right }];
+    },
+    after: body => {
+      if (!L.focus) return;
+      const el = body.querySelector(`[data-fi="${L.focus.fi}"]`);
+      if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(L.focus.pos, L.focus.pos); }
+    },
+    act(f, v) {
+      L.focus = null;
+      const t = table();
+      switch (f) {
+        case 'done': return dlg.close();
+        case 'undo': op('undo'); if (!table()) { L.open = B.tables.length ? B.tables[0].id : ''; if (!L.open && L.tab === 'mine') L.side = 'start'; } return;
+        case 'save': {
+          if (!t) return;
+          const bytes = E.lootFile(t.id), buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+          L.lib = ui.lootLib = ui.lootLib.filter(e => e.name.toLowerCase() !== t.name.toLowerCase());
+          ui.lootLib.push({ name: t.name, items: t.items, bytes: buf });
+          keepLootLibrary().then(() => { L.lib = ui.lootLib; form.render(); });
+          return form.toast('Saved: it is under New in every painting now');
+        }
+        case 'download': if (t) saveBytes(E.lootFile(t.id), (t.id || 'loot') + '.landloot', 'application/octet-stream'); return;
+        case 'tab': L.tab = v; if (v === 'mine' && !table()) L.side = 'start'; return;
+        case 'pick': return show(v);
+        case 'new': L.side = 'start'; return;
+        case 'copy': { const id = op('copy', L.open); if (id) show(id); return; }
+        case 'delete': {
+          if (!t) return;
+          op('delete', t.id);
+          L.open = B.tables.length ? B.tables[0].id : '';
+          form.toast('Deleted ' + t.name + '. Undo brings it back');
+          if (!table()) L.side = 'start'; else show(L.open);
+          return;
+        }
+        case 'start': {
+          let name = 'Chest loot', list = '', note = '';
+          if (v.startsWith('#')) { const e = L.lib[+v.slice(1)]; if (!e) return; name = e.name; list = e.items; }
+          else if (v) {
+            const c = CATALOG.lootContents[v], e = CATALOG.loot.find(r => r[0] === v);
+            if (!c) return form.toast('This table can\'t be read here');
+            name = 'My ' + e[1].toLowerCase(); list = lootItemsText(c.items);
+            if (c.left > 0) note = c.left === 1 ? '1 thing left out: maps and potions can\'t be copied' : c.left + ' things left out: maps and potions can\'t be copied';
+          }
+          const id = op('new', list, name); if (!id) return;
+          show(id);
+          if (!list) L.side = 'add';
+          if (note) form.toast(note);
+          return;
+        }
+        case 'files': return lootFileIn(form, L);
+        case 'addItems': L.side = 'add'; return;
+        case 'back': L.side = 'items'; return;
+        case 'addItem': {
+          if (!t) return;
+          const n = items(t).length;
+          if (op('add', t.id, v) !== '' || n === items(table()).length) return;
+          L.item = n; form.toast('Added ' + lootItemRow(v)[1]);
+          return;
+        }
+        case 'item': L.item = +v.slice(1); return;
+        case 'ench': op('ench', t.id, '', L.item); return;
+        case 'out': op('out', t.id, '', L.item); return;
+        case 'game': L.gameId = v; return;
+        case 'sameAll': {
+          const s = swapOf(L.gameId), ids = L.shown || [];
+          op('swaps', ids.join('\n'), s ? s[1] : '', s && s[2] ? 1 : 0);
+          return form.toast((s ? 'Changed: ' : 'As usual: ') + ids.length + ' tables');
+        }
+        case 'swapKind': op('swap', L.gameId, v === '0' ? '' : withTable(), v === '2' ? 1 : 0); return;
+        case 'which': { const s = swapOf(L.gameId); op('swap', L.gameId, v, s && s[2] ? 1 : 0); return; }
+        case 'makeOne': L.tab = 'mine'; L.side = 'start'; return;
+      }
+    },
+    slide(f, v, el, done) {
+      const t = table(); if (!t) return;
+      if (f === 'chance') op('chance', t.id, '', L.item, lootChanceAt(v));
+      else if (f === 'min') op('min', t.id, '', L.item, lootCountAt(v));
+      else if (f === 'max') op('max', t.id, '', L.item, lootCountAt(v));
+      if (done) op('press');
+    },
+    keys(e) {
+      if (e.target.closest && e.target.closest('input[data-fi]')) {
+        if (e.key === 'Escape' || e.key === 'Enter') { e.target.blur(); L.focus = null; return true; }
+        return false;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { op('undo'); return true; }
+      return false;
+    },
+    close() { scheduleSave(); }
+  });
+  dlgOn('input', e => {
+    const el = e.target.closest('input[data-fi]'); if (!el) return;
+    L.focus = { fi: el.dataset.fi, pos: el.selectionStart };
+    if (el.dataset.fi === 'search') L.queries[query()] = el.value;
+    else if (table() && el.value.trim()) op('name', L.open, el.value);
+    form.render();
+  });
+  dlgOn('dragover', e => e.preventDefault());
+  dlgOn('drop', async e => {
+    e.preventDefault();
+    const n = await addLootFiles([...e.dataTransfer.files]);
+    L.lib = ui.lootLib;
+    form.toast(n === 0 ? 'No loot table in there (.landloot)' : n === 1 ? '1 table added: it is under New' : n + ' tables added: they are under New');
+    if (n) { L.tab = 'mine'; L.side = 'start'; }
+    form.render();
+  });
+}
+function lootFileIn(form, L) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.multiple = true; inp.accept = '.landloot';
+  inp.onchange = async () => {
+    const n = await addLootFiles([...inp.files]);
+    L.lib = ui.lootLib;
+    form.toast(n === 0 ? 'No loot table in there (.landloot)' : n === 1 ? '1 table added: it is under New' : n + ' tables added: they are under New');
+    form.render();
+  };
+  inp.click();
+}
+
+// ---- own road styles and village types kept for every painting (the game's landsmith/roads and /villages folders) ------
+async function loadMakerLibraries() {
+  for (const [key, add] of [['styleLibrary', b => E.addStyleFile(b)], ['villageLibrary', b => E.addVillageFile(b)]]) {
+    try { for (const buf of (await dbDo('kv', st => st.get(key))) || []) add(new Int8Array(buf)); } catch (e) { /* storage off */ }
+  }
+}
+/** Keeps a saved file under its name (a newer one of the same name replaces it). */
+async function keepMakerFile(key, name, bytes) {
+  const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  try {
+    const all = (await dbDo('kv', st => st.get(key))) || [], test = key === 'styleLibrary' ? b => E.addStyleFile(new Int8Array(b)) : b => E.addVillageFile(new Int8Array(b));
+    const kept = all.filter(b => test(b).toLowerCase() !== name.toLowerCase());
+    kept.push(buf);
+    for (const b of kept) test(b); // the list in the page ends as it is kept
+    await dbDo('kv', st => st.put(kept, key));
+  } catch (e) { /* kept until the page closes */ }
+}
+
+/** A piece of road seen from the side and above (BlockPicture): map colours, as the page has no block pictures. */
+function drawIsoSample(cv, sample, sky) {
+  const W = cv.width, H = cv.height, g = cv.getContext('2d');
+  g.fillStyle = hex(sky); g.fillRect(0, 0, W, H);
+  const b = sample.blocks, n = b.length / 5;
+  if (!n) return;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const px = (x, z) => x - z, py = (x, y, z) => (x + z) / 2 - y;
+  for (let i = 0; i < n; i++) {
+    const x = b[i * 5], y = b[i * 5 + 1], z = b[i * 5 + 2];
+    x0 = Math.min(x0, px(x, z + 1)); x1 = Math.max(x1, px(x + 1, z)); y0 = Math.min(y0, py(x, y + 1, z)); y1 = Math.max(y1, py(x + 1, y, z + 1));
+  }
+  const s = Math.max(1, Math.min((W - 8) / (x1 - x0), (H - 8) / (y1 - y0))), ox = (W - (x1 + x0) * s) / 2, oy = (H - (y1 + y0) * s) / 2;
+  const order = [...Array(n).keys()].sort((p, q) => (b[p * 5] + b[p * 5 + 2] - b[q * 5] - b[q * 5 + 2]) || (b[p * 5 + 1] - b[q * 5 + 1]));
+  const shade = (c, f) => 'rgb(' + [16, 8, 0].map(k => Math.round(((c >> k) & 255) * f)).join(',') + ')';
+  const poly = (pts, f) => { g.fillStyle = f; g.beginPath(); pts.forEach(([x, y, z], i) => { const X = ox + px(x, z) * s, Y = oy + py(x, y, z) * s; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); };
+  for (const i of order) {
+    let x = b[i * 5], y = b[i * 5 + 1], z = b[i * 5 + 2], c = b[i * 5 + 3] & 0xFFFFFF, shape = b[i * 5 + 4], w = 1, d = 0;
+    if (shape === 1) { d = 0.375; w = 0.25; } else if (shape === 2) { d = 0.3; w = 0.4; }
+    const a = x + d, e = z + d, h = shape === 2 ? 0.55 : 1;
+    poly([[a, y + h, e], [a + w, y + h, e], [a + w, y + h, e + w], [a, y + h, e + w]], shade(c, 1));
+    poly([[a, y + h, e + w], [a + w, y + h, e + w], [a + w, y, e + w], [a, y, e + w]], shade(c, 0.8));
+    poly([[a + w, y + h, e], [a + w, y + h, e + w], [a + w, y, e + w], [a + w, y, e]], shade(c, 0.62));
+  }
+}
+
+const STYLE_SLOTS = { PAVING: 'Paving', EDGE: 'Edge', LAMP: 'Lamp post', LIGHT: 'Light', FENCE: 'Fence or hedge', TREE: 'Trees', BRIDGE: 'Bridge block', LINING: 'Tunnel lining' };
+const ROAD_SIDES = ['Both sides', 'Left', 'Right', 'In turn'];
+const ROAD_BRIDGES = [['Auto', 'Wood for paths and gravel, stone for paved roads'], ['Beams', 'A flat deck on posts'], ['Arches', 'Arches of the bridge\'s block between piers'],
+  ['Covered', 'A flat deck with a roof over it'], ['None', 'The road stops at the bank']];
+const LIGHT_IDS = ['glowstone', 'sea_lantern', 'shroomlight', 'jack_o_lantern', 'ochre_froglight', 'verdant_froglight', 'pearlescent_froglight', 'crying_obsidian', 'end_rod'];
+function blockRows(ids) { return ids.filter(id => CATALOG.allBlocks[id] !== undefined).map(id => [id, CATALOG.blockNames[id] || prettifyId(id), blockTop(id), '']); }
+function styleChoices(slot) {
+  ui.styleChoices = ui.styleChoices || {};
+  const key = slot + S.dim;
+  if (ui.styleChoices[key]) return ui.styleChoices[key];
+  const full = CATALOG.blocks.map(([id, n]) => [id, n, blockTop(id), '']), all = Object.keys(CATALOG.allBlocks);
+  const paving = () => { const top = blockRows(ROAD_BLOCKS[S.dim]), have = new Set(top.map(r => r[0])); return [...top, ...full.filter(r => !have.has(r[0]))]; };
+  const posts = leaves => {
+    const out = blockRows(all.filter(id => /(_fence|_wall|_bars)$/.test(id) && !/_wall_(sign|banner|torch|head|skull|fan|hanging_sign)$/.test(id) && !/wall_/.test(id.split(':')[1])));
+    if (leaves) out.push(...blockRows(all.filter(id => id.endsWith('_leaves'))));
+    const have = new Set(out.map(r => r[0]));
+    return [...out, ...full.filter(r => !have.has(r[0]))];
+  };
+  const r = slot === 'PAVING' || slot === 'EDGE' ? paving() : slot === 'TREE' ? CATALOG.trees.map(([id, n]) => [id, n, 0x4F8A3C, ''])
+    : slot === 'BRIDGE' ? [['', 'Goes with the paving', 0x9A8A78, ''], ...paving()] : slot === 'LINING' ? [['', 'Bare rock', 0x7F7F7F, ''], ...full]
+    : slot === 'LAMP' ? posts(false) : slot === 'FENCE' ? posts(true)
+    : [...blockRows(all.filter(id => /(lantern|torch)$/.test(id) && !/wall_torch$/.test(id) && !id.endsWith('jack_o_lantern') && !id.endsWith('sea_lantern'))), ...blockRows(LIGHT_IDS.map(i => 'minecraft:' + i))];
+  return ui.styleChoices[key] = r;
+}
+
+function openRoadStyle(village) {
+  E.styleOpen(!!village, '');
+  let R = JSON.parse(E.styleState());
+  const L = { slot: 'PAVING', paving: 0, query: '', focus: null };
+  const re = () => { R = JSON.parse(E.styleState()); };
+  const op = (o, s = '', n = 0, m = 0) => { E.styleOp(o, s, n, m); re(); };
+  const nameOf = id => id ? (CATALOG.blockNames[id] || (CATALOG.allBlocks[id] === undefined ? prettifyId(id) + ' (not installed)' : prettifyId(id))) : '';
+  const slotRow = (id, name, color, slot, k, tip) => `<button class="row slot${L.slot === slot && (slot !== 'PAVING' || L.paving === k) ? ' on' : ''}" data-f="slot" data-v="${slot}${k === undefined ? '' : ':' + k}" title="${esc(tip)}"><i class="sw" style="background:${hex(color)}"></i><span class="t">${esc(name)}</span></button>`;
+  const block = (id, slot, tip, k) => slotRow(id, nameOf(id), id ? blockTop(id) : 0x9A8A78, slot, k, tip);
+  const toggle = (label, on, act, tip) => F.btn(label + ': ' + (on ? 'on' : 'off'), act, { on, tip });
+  const rowSettings = (r, which) => F.slider('Every', r[1] + ' blocks', (r[1] - 3) / 61, 'spacing:' + which, 'Blocks from one to the next') + sides(r[2], 4, which);
+  const sides = (now, n, which) => F.choice(L.w, ROAD_SIDES.slice(0, n), null, now, 'sides:' + which);
+  const settings = () => {
+    let h = '<div class="fv">Paving</div>';
+    const sum = R.paving.reduce((a, p) => a + p[1], 0), more = R.paving.length > 1;
+    R.paving.forEach(([id, w], k) => {
+      h += `<div class="pave">${block(id, 'PAVING', 'Click, then pick another block in the list', k)}${more ? F.btn('x', 'paveRemove', { v: k, tip: 'Take this block out of the mix' }) : ''}</div>`;
+      if (more) h += F.slider('Share', Math.round(w * 100 / sum) + '%', (w - 1) / 19, 'weight:' + k, 'How much of this block is in the mix');
+    });
+    if (R.paving.length < 8) h += F.btn('Add a block', 'paveAdd', { tip: 'Mix another block into the paving, up to 8' });
+    h += F.slider('Worn', R.wear + '%', R.wear / 100, 'wear', 'How much of the paving is gone, most of it along the edges');
+    h += F.slider('Width here', String(R.road), (R.road - 1) / 15, 'road', 'Only for the picture: each road has its own width');
+    h += toggle('Slabs on slopes', R.steps, 'steps', 'Slabs where the road climbs, so nobody has to jump. Needs a block that has slabs');
+    h += F.heading('Edge', !!R.edge, 'edgeOn', 'A kerb of another block along both sides');
+    if (R.edge) h += block(R.edge, 'EDGE', 'Click, then pick the kerb\'s block in the list');
+    h += F.heading('Lamps', !!R.lamps, 'lampsOn', 'Lamp posts beside the road');
+    if (R.lamps) h += block(R.lamps[0], 'LAMP', 'Click, then pick what the posts are made of') + block(R.light, 'LIGHT', 'Click, then pick the light on the posts') + rowSettings(R.lamps, 'lamps');
+    h += F.heading('Fence or hedge', !!R.fence, 'fenceOn', 'Along the road, with gaps where another road joins or a house has its door');
+    if (R.fence) h += block(R.fence[0], 'FENCE', 'Click, then pick a fence, a wall, or leaves for a hedge') + sides(R.fence[2], 3, 'fence');
+    h += F.heading('Rows of trees', !!R.trees, 'treesOn', 'Trees beside the road, of any kind');
+    if (R.trees) { const t = CATALOG.trees.find(r => r[0] === R.trees[0]); h += slotRow(R.trees[0], t ? t[1] : prettifyId(R.trees[0]), 0x4F8A3C, 'TREE', undefined, 'Click, then pick a tree') + rowSettings(R.trees, 'trees'); }
+    h += F.heading('Bridges') + F.choice(L.w, ROAD_BRIDGES.map(b => b[0]), ROAD_BRIDGES.map(b => b[1]), R.bridge, 'bridge');
+    if (R.bridge !== 4) {
+      h += R.bridgeBlock ? block(R.bridgeBlock, 'BRIDGE', R.nether ? 'Click, then pick what bridges are made of. Wood that burns becomes crimson wood here' : 'Click, then pick what bridges are made of')
+        : slotRow('', 'Goes with the paving', 0x9A8A78, 'BRIDGE', undefined, 'Click, then pick what bridges are made of');
+      h += toggle('Over lakes and sea', R.overWater, 'overWater', R.nether ? 'On: a bridge over the lava sea too. Off: a causeway of rock' : 'On: a bridge over open water too. Off: a causeway of earth');
+    }
+    h += F.heading('Tunnels') + (R.lining ? block(R.lining, 'LINING', 'Click, then pick what tunnels are lined with') : slotRow('', 'Bare rock', 0x7F7F7F, 'LINING', undefined, 'Click, then pick what tunnels are lined with'));
+    return h + toggle('Lights inside', R.tunnelLights, 'tunnelLights', 'Hang the light of the lamps from the roof');
+  };
+  const picked = () => ({ PAVING: (R.paving[Math.min(L.paving, R.paving.length - 1)] || [''])[0], EDGE: R.edge, LAMP: R.lamps ? R.lamps[0] : '#', LIGHT: R.light,
+    FENCE: R.fence ? R.fence[0] : '#', TREE: R.trees ? R.trees[0] : '#', BRIDGE: R.bridgeBlock, LINING: R.lining })[L.slot];
+  const find = (rows, s) => { s = s.toLowerCase().trim(); return s ? rows.filter(r => r[1].toLowerCase().includes(s) || r[0].toLowerCase().includes(s)) : rows; };
+  const form = openForm({
+    title: '', sprite: '',
+    head: () => [['Done', 'done', { cls: 'go', tip: 'Use this style (Esc)' }],
+      ['Save', 'save', { tip: 'Keep it under this name for other roads and paintings: it is in your list of styles in every painting in this browser. Download gives the .landroad file for the game\'s landsmith/roads folder' }],
+      ['Download', 'download', { tip: 'This style as a .landroad file, to share or to put in the game\'s landsmith/roads folder' }]],
+    cards: () => {
+      const rw = Math.round(dlg.clientWidth / G), lw = Math.max(138, Math.min(230, Math.round((rw - 12) * 46 / 100)));
+      L.w = lw - 14;
+      dlg.style.setProperty('--lcl', lw * G + 'px');
+      const what = STYLE_SLOTS[L.slot] + (L.slot === 'PAVING' && R.paving.length > 1 ? ' ' + (L.paving + 1) : '');
+      const rows = find(styleChoices(L.slot), L.query);
+      return [{ cls: 'lcol', html: settings() },
+        { cls: 'lright', html: `<div class="rpic"><canvas id="rsPic"></canvas></div><div class="fv">${esc('Pick: ' + what)}</div>` +
+          `<div class="fsearch"><input data-fi="search" placeholder="Search..." maxlength="64" value="${esc(L.query)}" spellcheck="false" autocomplete="off"></div>` +
+          F.list(rows.slice(0, 500), picked(), 'pick', 'lgo') + (rows.length > 500 ? F.hint(rows.length - 500 + ' more: search to find them') : '') }];
+    },
+    after: body => {
+      const cv = body.querySelector('#rsPic'), box = cv && cv.parentElement;
+      if (cv) {
+        const w = Math.max(40, box.clientWidth), h = Math.max(40, box.clientHeight), key = JSON.stringify(R.sample) + w + 'x' + h;
+        if (cv.width !== w || cv.height !== h || cv.dataset.k !== key) { cv.width = w; cv.height = h; cv.dataset.k = key; drawIsoSample(cv, R.sample, 0x9CC8E8); }
+      }
+      if (L.focus) { const el = body.querySelector(`[data-fi="${L.focus.fi}"]`); if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(L.focus.pos, L.focus.pos); } }
+    },
+    act(f, v) {
+      L.focus = null;
+      const [a, b] = f.split(':');
+      switch (a) {
+        case 'done': return dlg.close();
+        case 'save': {
+          const bytes = E.styleFile();
+          keepMakerFile('styleLibrary', R.name, bytes).then(() => form.render());
+          return form.toast('Saved as ' + R.name + ': it is in your list of styles in every painting now');
+        }
+        case 'download': return saveBytes(E.styleFile(), (R.name || 'road').replace(/[^\w .-]+/g, '_') + '.landroad', 'application/octet-stream');
+        case 'slot': {
+          const [s, k] = v.split(':');
+          if (L.slot !== s) L.query = '';
+          L.slot = s; if (k !== undefined) L.paving = +k;
+          return;
+        }
+        case 'paveRemove': op('paveRemove', '', +v); L.paving = Math.max(0, Math.min(L.paving, R.paving.length - 1)); return;
+        case 'paveAdd': op('paveAdd'); L.slot = 'PAVING'; L.paving = R.paving.length - 1; L.query = ''; return;
+        case 'steps': case 'overWater': case 'tunnelLights': return op(a);
+        case 'edgeOn': op(a); L.slot = 'EDGE'; L.query = ''; return;
+        case 'lampsOn': op(a); L.slot = 'LAMP'; L.query = ''; return;
+        case 'fenceOn': op(a); L.slot = 'FENCE'; L.query = ''; return;
+        case 'treesOn': op(a); L.slot = 'TREE'; L.query = ''; return;
+        case 'sides': return op('sides', b, 0, +v);
+        case 'bridge': return op('bridge', '', 0, +v);
+        case 'pick': {
+          const m = { PAVING: 'pave', EDGE: 'edge', LAMP: 'lamp', LIGHT: 'light', FENCE: 'fence', TREE: 'tree', BRIDGE: 'bridgeBlock', LINING: 'lining' }[L.slot];
+          return op(m, v, L.paving);
+        }
+      }
+    },
+    slide(f, v) {
+      const [a, b] = f.split(':');
+      if (a === 'weight') op('paveWeight', '', +b, 1 + Math.round(v * 19));
+      else if (a === 'wear') op('wear', '', 0, Math.round(v * 20) * 5);
+      else if (a === 'road') op('road', '', 0, 1 + Math.round(v * 15));
+      else if (a === 'spacing') op('spacing', b, 0, 3 + Math.round(v * 61));
+    },
+    keys(e) {
+      if (e.target.closest && e.target.closest('input[data-fi]')) {
+        if (e.key === 'Escape' || e.key === 'Enter') { e.target.blur(); L.focus = null; return true; }
+      }
+      return false;
+    },
+    close() { E.styleDone(); if (village) setTimeout(() => openVillageMaker(true)); }
+  });
+  // The header holds the style's name to type in, as in game.
+  const head = dlg.querySelector('.ftt');
+  head.innerHTML = `<input class="fname" data-fi="name" maxlength="24" value="${esc(R.name)}" spellcheck="false" autocomplete="off" title="Name of the style">`;
+  dlg.querySelector('.ftp').hidden = true;
+  form.render = (r => () => { const n = head.querySelector('input'); r(); if (!head.querySelector('input')) head.replaceChildren(n); })(form.render);
+  dlgOn('input', e => {
+    const el = e.target.closest('input[data-fi]'); if (!el) return;
+    if (el.dataset.fi === 'name') { op('name', el.value); return; }
+    L.focus = { fi: el.dataset.fi, pos: el.selectionStart };
+    L.query = el.value;
+    form.render();
+  });
+}
+
+// ---- the village maker (VillageScreen) -----------------------------------------------------------------------------------
+const VILLAGE_WALLS = [['None', 'No wall'], ['Palisade', 'Pointed logs'], ['Stone wall', 'A wall with a walkway, battlements and gate towers'], ['Fence', 'A low fence or hedge']];
+function openVillageMaker(resume) {
+  if (!resume && !E.villageOpen()) return toast('Pick a village type first');
+  let V = JSON.parse(E.villageState());
+  const L = ui.villageMaker && resume ? ui.villageMaker : (ui.villageMaker = { tab: 'houses', pick: 'street', shown: V.houses.length ? V.houses[0].b : '', fromVillage: true, queries: ['', ''], focus: null, skipDone: false });
+  L.skipDone = false;
+  const re = () => { V = JSON.parse(E.villageState()); };
+  const op = (o, b = '', n = 0) => { const r = E.villageOp(o, b, n); re(); if (r.startsWith('!')) form.toast(r.slice(1)); };
+  const chosen = b => V.houses.find(h => h.b === b);
+  const find = (rows, s) => { s = s.toLowerCase().trim(); return s ? rows.filter(r => r[1].toLowerCase().includes(s) || r[0].toLowerCase().includes(s)) : rows; };
+  const search = i => `<div class="fsearch"><input data-fi="search" placeholder="Search..." maxlength="64" value="${esc(L.queries[i])}" spellcheck="false" autocomplete="off"></div>`;
+  const chosenHouses = w => {
+    const n = V.houses.length, sum = Math.max(1, V.houses.reduce((a, h) => a + h.weight, 0));
+    const rows = [];
+    if (V.centre) rows.push(['#centre', 'Middle: ' + V.centre.name, 0xF2C14E, '']);
+    for (const h of V.houses) rows.push([h.b, h.name, h.c, h.weight === 0 ? h.min + 'x' : Math.round(h.weight * 100 / sum) + '%']);
+    const h = L.fromVillage ? chosen(L.shown) : null, centre = L.fromVillage && L.shown === '#centre' && V.centre;
+    let out = `<div class="fv">${n === 1 ? '1 kind of house' : n + ' kinds of house'}</div>` + F.list(rows, L.fromVillage ? L.shown : '', 'shownMine', 'lgo');
+    if (h) {
+      out += F.slider('How often', h.weight === 0 ? 'at least only' : h.weight + ' of 10', h.weight / 10, 'weight', 'Next to the others: 10 is ten times as often as 1. At 0 only the number at least is built');
+      out += F.slider('At least', h.min === 0 ? 'none' : String(h.min), Math.sqrt(h.min / 99), 'min', 'So many are built first, as far as there is room');
+      out += F.slider('At most', h.max === 0 ? 'any number' : String(h.max), h.max === 0 ? 1 : Math.sqrt(h.max / 100), 'max', 'One town hall, two smithies: set how many there may be');
+      out += F.slider('Height', h.lift === 0 ? 'on the ground' : h.lift > 0 ? h.lift + ' up' : -h.lift + ' deep', (h.lift + 16) / 32, 'lift', 'How deep it stands in the ground; right for the game\'s houses, and read from the door for yours');
+      out += `<div class="fch" style="--per:3">${F.btn('Turn', 'turn', { tip: 'Another side to the street: the picture shows the front on the left' })}${F.btn('Middle', 'toMiddle', { tip: 'Build it in the middle of the village, on a square' })}${F.btn('Remove', 'remove', { tip: 'Take it out of the village' })}</div>`;
+    } else if (centre) {
+      out += `<div class="fch" style="--per:2">${F.btn('Turn', 'turnCentre', { tip: 'Another side to the main street' })}${F.btn('Open square', 'openSquare', { tip: 'Nothing in the middle: an open square' })}</div>`;
+      out += F.btn('Remove all houses', 'removeAll', { off: !n, tip: 'Start with an empty list' });
+    } else out += F.btn('Remove all houses', 'removeAll', { off: !n, tip: 'Start with an empty list' });
+    return out;
+  };
+  const otherHouses = () => {
+    const id = L.shown === '#centre' && V.centre ? V.centre.b : L.shown, info = id ? JSON.parse(E.villageBuilding(id)) : null;
+    let out = '<div class="vpic"><canvas id="vmPic"></canvas>';
+    if (info) out += `<span class="vinfo">${esc(info.x + ' x ' + info.z + ', ' + info.y + ' high' + (info.beds <= 0 ? '' : info.beds === 1 ? ', 1 bed' : ', ' + info.beds + ' beds'))}</span>`;
+    out += '</div>';
+    const can = !L.fromVillage && !!info, inIt = can && !!chosen(id);
+    out += `<div class="fch" style="--per:2">${F.btn(inIt ? 'Added' : 'Add', 'add', { off: !can || inIt || V.houses.length >= 100, tip: 'Put this house in the village' })}${F.btn('As the middle', 'asMiddle', { off: !can, tip: 'Build it in the middle of the village, on a square' })}</div>`;
+    const rows = find(V.offers.map(([b, n, c, from]) => [b, n, c, chosen(b) ? 'in' : '']), L.queries[0]);
+    return out + search(0) + F.list(rows.slice(0, 500), L.fromVillage ? '' : L.shown, 'shownOffer', 'lgo') +
+      (rows.length > 500 ? F.hint(rows.length - 500 + ' more: search to find them') : '') + (V.offers.length ? '' : F.hint('No houses to pick: add building files under Structures, Buildings'));
+  };
+  const streets = w => {
+    let h = '<div class="fv">Layout</div>' + F.choice(w, LAYOUTS.map(l => l[0]), LAYOUTS.map(l => l[1]), V.layout, 'layout');
+    h += F.slider('Houses', String(V.count), houseSlider(V.count), 'count', 'How many houses it gets, as far as the land has room');
+    h += F.slider('Room between', V.gap + (V.gap === 1 ? ' block' : ' blocks'), V.gap / MAX_GAP, 'gap', 'Blocks between one house and the next');
+    h += F.heading('Streets') + F.btn(V.street, 'pickStreet', { on: L.pick === 'street', tip: 'Click, then pick a road style in the list' });
+    h += F.btn('Edit this style', 'editStreet', { tip: 'Blocks, lamps, hedges and trees along the streets' });
+    h += F.slider('Main street', V.mainWidth + ' wide', (V.mainWidth - 1) / 8, 'mainWidth', 'Side streets are a little narrower');
+    h += F.heading('Wall') + F.choice(w, VILLAGE_WALLS.map(x => x[0]), VILLAGE_WALLS.map(x => x[1]), V.wall, 'wall');
+    if (V.wall !== 0) h += F.btn(V.wallBlock ? V.wallName : 'Its usual block', 'pickWall', { on: L.pick === 'wall', tip: 'Click, then pick what the wall is made of' });
+    h += F.heading('People') + F.slider('Villagers', V.villagers === 0 ? 'abandoned' : V.villagers + '% of the beds', V.villagers / 100, 'villagers', 'At 0 nobody lives there: dark, with cobwebs');
+    return h + F.btn('Iron golem: ' + (V.golem ? 'yes' : 'no'), 'golem', { on: V.golem, tip: 'One stands guard from the start' });
+  };
+  const planAndPicker = () => {
+    let h = '<div class="vplan"><canvas id="vmPlan"></canvas></div>' + F.btn('Another variation', 'seed', { tip: 'The same village laid out in another way' });
+    if (L.pick === 'wall' && V.wall !== 0) {
+      const rows = [['', 'Its usual block', 0x9A8A78, ''], ...styleChoices('FENCE')];
+      return h + search(1) + F.list(find(rows, L.queries[1]).slice(0, 500), V.wallBlock, 'wallBlock', 'lgo');
+    }
+    return h + F.list(V.streets.map(([id, n, c]) => [id, n, c, '']), V.streetNow >= 0 ? '#' + V.streetNow : '', 'street', 'lgo');
+  };
+  const form = openForm({
+    title: '', sprite: '',
+    head: () => [['Done', 'done', { cls: 'go', tip: 'Use this village type (Esc)' }],
+      ['Save', 'save', { off: !V.houses.length, tip: 'Keep it under this name for other paintings: it is in your list of villages in every painting in this browser. It holds your own buildings too' }],
+      ['Download', 'download', { off: !V.houses.length, tip: 'This village type as a .landvillage file, to share or to put in the game\'s landsmith/villages folder' }],
+      ['Layout', 'tab', { v: 'streets', off: L.tab === 'streets', tip: 'How it is laid out, its streets, its wall and its people' }],
+      ['Houses', 'tab', { v: 'houses', off: L.tab === 'houses', tip: 'Which houses, and how many of each' }]],
+    cards: () => {
+      const rw = Math.round(dlg.clientWidth / G), lw = Math.max(138, Math.min(240, Math.round((rw - 12) * 44 / 100)));
+      dlg.style.setProperty('--lcl', lw * G + 'px');
+      return L.tab === 'houses' ? [{ cls: 'lcol', html: chosenHouses(lw - 14) }, { cls: 'lright', html: otherHouses() }]
+        : [{ cls: 'lcol', html: streets(lw - 14) }, { cls: 'lright', html: planAndPicker() }];
+    },
+    after: body => {
+      const pic = body.querySelector('#vmPic');
+      if (pic) {
+        const id = L.shown === '#centre' && V.centre ? V.centre.b : L.shown, h = chosen(id) || (L.shown === '#centre' ? V.centre : null);
+        const box = pic.parentElement, w = box.clientWidth, hh = box.clientHeight - 12 * G;
+        drawTopDown(pic, id ? E.templateThumb(id) : null, w, hh, h ? h.front : 2);
+      }
+      const plan = body.querySelector('#vmPlan');
+      if (plan) drawVillagePlan(plan, V);
+      if (L.focus) { const el = body.querySelector(`[data-fi="${L.focus.fi}"]`); if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(L.focus.pos, L.focus.pos); } }
+    },
+    act(f, v) {
+      L.focus = null;
+      const h = L.fromVillage ? chosen(L.shown) : null;
+      switch (f) {
+        case 'done': return dlg.close();
+        case 'tab': L.tab = v; return;
+        case 'save': {
+          const bytes = E.villageFile();
+          keepMakerFile('villageLibrary', V.name, bytes).then(() => form.render());
+          return form.toast('Saved as ' + V.name + ': it is in your list of villages in every painting now');
+        }
+        case 'download': return saveBytes(E.villageFile(), (V.name || 'village').replace(/[^\w .-]+/g, '_') + '.landvillage', 'application/octet-stream');
+        case 'shownMine': L.shown = v; L.fromVillage = true; return;
+        case 'shownOffer': L.shown = v; L.fromVillage = false; return;
+        case 'turn': case 'toMiddle': if (h) op(f, h.b); return;
+        case 'remove': {
+          if (!h) return;
+          const at = V.houses.indexOf(h);
+          op('remove', h.b);
+          L.shown = V.houses.length ? V.houses[Math.min(at, V.houses.length - 1)].b : '';
+          return;
+        }
+        case 'turnCentre': return op(f);
+        case 'openSquare': op(f); L.shown = V.houses.length ? V.houses[0].b : ''; return;
+        case 'removeAll': return op(f);
+        case 'add': case 'asMiddle': return op(f, L.shown);
+        case 'layout': case 'wall': return op(f, '', +v);
+        case 'pickStreet': L.pick = 'street'; return;
+        case 'pickWall': L.pick = 'wall'; return;
+        case 'editStreet': L.skipDone = true; dlg.close(); return;
+        case 'seed': case 'golem': return op(f);
+        case 'street': return op('street', '', +v.slice(1));
+        case 'wallBlock': return op('wallBlock', v);
+      }
+    },
+    slide(f, v) {
+      const h = L.fromVillage ? chosen(L.shown) : null;
+      if (f === 'weight' && h) op('weight', h.b, Math.round(v * 10));
+      else if (f === 'min' && h) op('min', h.b, Math.round(v * v * 99));
+      else if (f === 'max' && h) { const n = Math.round(v * v * 100); op('max', h.b, n >= 100 ? 0 : Math.max(1, n)); }
+      else if (f === 'lift' && h) op('lift', h.b, Math.round(v * 32) - 16);
+      else if (f === 'count') op('count', '', housesAt(v));
+      else if (f === 'gap') op('gap', '', Math.round(v * MAX_GAP));
+      else if (f === 'mainWidth') op('mainWidth', '', 1 + Math.round(v * 8));
+      else if (f === 'villagers') op('villagers', '', Math.round(v * 20) * 5);
+    },
+    keys(e) {
+      if (e.target.closest && e.target.closest('input[data-fi]') && (e.key === 'Escape' || e.key === 'Enter')) { e.target.blur(); L.focus = null; return true; }
+      return false;
+    },
+    close() {
+      if (L.skipDone) return setTimeout(() => openRoadStyle(true));
+      const r = E.villageDone();
+      if (r.startsWith('!')) toast(r.slice(1));
+      ui.villageMaker = null;
+      scheduleSave();
+    }
+  });
+  const head = dlg.querySelector('.ftt');
+  head.innerHTML = `<input class="fname" data-fi="name" maxlength="24" value="${esc(V.name)}" spellcheck="false" autocomplete="off" title="Name of the village type">`;
+  dlg.querySelector('.ftp').hidden = true;
+  form.render = (r => () => { const n = head.querySelector('input'); r(); if (!head.querySelector('input')) head.replaceChildren(n); })(form.render);
+  dlgOn('input', e => {
+    const el = e.target.closest('input[data-fi]'); if (!el) return;
+    if (el.dataset.fi === 'name') { op('name', el.value); return; }
+    L.focus = { fi: el.dataset.fi, pos: el.selectionStart };
+    L.queries[L.tab === 'houses' ? 0 : 1] = el.value;
+    form.render();
+  });
+}
+/** A building from above, turned so its front faces left as in game (the page has no block pictures to show it from the side). */
+function drawTopDown(cv, th, w, h, front) {
+  cv.width = Math.max(10, w); cv.height = Math.max(10, h);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#CFE3C0'; g.fillRect(0, 0, cv.width, cv.height);
+  if (!th || !th[0] || !th[1]) return;
+  const cx = th[0], cz = th[1], turn = (front + 1) & 3; // front 3 (west) already faces left
+  const src = document.createElement('canvas'); src.width = cx; src.height = cz;
+  const sg = src.getContext('2d'), img = sg.createImageData(cx, cz);
+  for (let i = 0; i < cx * cz; i++) { const c = th[2 + i]; if (!c) continue; img.data[i * 4] = (c >> 16) & 255; img.data[i * 4 + 1] = (c >> 8) & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255; }
+  sg.putImageData(img, 0, 0);
+  const tw = turn & 1 ? cz : cx, tz = turn & 1 ? cx : cz, s = Math.max(1, Math.floor(Math.min((cv.width - 8) / tw, (cv.height - 8) / tz)));
+  g.save(); g.imageSmoothingEnabled = false;
+  g.translate(cv.width / 2, cv.height / 2); g.rotate(turn * Math.PI / 2);
+  g.fillStyle = hex(INK); g.fillRect(-cx * s / 2 - G, -cz * s / 2 - G, cx * s + 2 * G, cz * s + 2 * G);
+  g.drawImage(src, -cx * s / 2, -cz * s / 2, cx * s, cz * s);
+  g.restore();
+}
+/** VillageScreen.plan: the village laid out on flat land. */
+function drawVillagePlan(cv, V) {
+  const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight;
+  cv.width = Math.max(10, w); cv.height = Math.max(10, h);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#A9C98A'; g.fillRect(0, 0, w, h);
+  const p = V.plan;
+  if (!p) { g.fillStyle = hex(0x6E5444); g.font = 8 * G + "px 'Landsmith Pixel'"; g.textBaseline = 'top'; g.fillText('Add houses first', 6 * G, 6 * G); return; }
+  const b = [1e9, 1e9, -1e9, -1e9], grow = (x, z, dx, dz) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x + dx); b[3] = Math.max(b[3], z + dz); };
+  for (const q of p.houses) grow(...q.r);
+  for (const r of p.streets) for (let i = 0; i < r.p.length; i += 2) grow(r.p[i] - 3, r.p[i + 1] - 3, 6, 6);
+  if (p.wall) for (let i = 0; i < p.wall.length; i += 2) grow(p.wall[i] - 2, p.wall[i + 1] - 2, 4, 4);
+  if (b[0] > b[2]) return;
+  const f = Math.min(4 * G, Math.min((w - 8 * G) / (b[2] - b[0]), (h - 8 * G) / (b[3] - b[1])));
+  const ox = w / 2 - (b[0] + b[2]) / 2 * f, oy = h / 2 - (b[1] + b[3]) / 2 * f;
+  const fill = (x0, z0, x1, z1, c) => { const ax = Math.round(ox + x0 * f), az = Math.round(oy + z0 * f); g.fillStyle = hex(c); g.fillRect(ax, az, Math.max(1, Math.round(ox + x1 * f) - ax), Math.max(1, Math.round(oy + z1 * f) - az)); };
+  const line = (pts, width, c) => {
+    const half = Math.max(0.5 / f, width / 2);
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const len = Math.hypot(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1]), n = Math.max(1, Math.ceil(len / Math.max(half, 0.8 / f)));
+      for (let k = 0; k <= n; k++) { const x = pts[i] + 0.5 + (pts[i + 2] - pts[i]) * k / n, z = pts[i + 1] + 0.5 + (pts[i + 3] - pts[i + 1]) * k / n; fill(x - half, z - half, x + half, z + half, c); }
+    }
+  };
+  if (p.square) fill(p.square[0], p.square[1], p.square[2], p.square[3], V.streetColor);
+  for (const r of p.streets) line(r.p, r.w, V.streetColor);
+  if (p.wall) line(p.wall, 2, 0x6B5A4A);
+  for (const q of p.houses) { const [x, z, dx, dz] = q.r; fill(x - 0.6, z - 0.6, x + dx + 0.6, z + dz + 0.6, INK); fill(x + 0.2, z + 0.2, x + dx - 0.2, z + dz - 0.2, q.c); }
+  const n = p.count + (p.count === 1 ? ' house' : ' houses');
+  g.font = 8 * G + "px 'Landsmith Pixel'"; g.textBaseline = 'top';
+  const tw = g.measureText(n).width;
+  g.fillStyle = 'rgba(255,248,234,0.9)'; g.fillRect(3 * G, h - 14 * G, tw + 6 * G, 11 * G);
+  g.fillStyle = hex(INK); g.fillText(n, 6 * G, h - 12 * G);
+}
+
+// ---- region rules (RegionRulesScreen) --------------------------------------------------------------------------------
+const rulePercent = p => p === 100 ? 'Normal' : p === 0 ? 'None' : p + '%';
+/** 0 to 100% on the left half, 100 to 400% on the right, in steps of 5 and 25. */
+const ruleSlider = p => p <= 100 ? p / 200 : 0.5 + (p - 100) / 600;
+const ruleAt = f => f <= 0.5 ? Math.round(f * 40) * 5 : 100 + Math.round((f - 0.5) * 24) * 25;
+const RULE_STRUCTURES = [['As the painting', 'The same as the setting for the whole painting'], ['All', 'Villages, temples, mineshafts: whatever the game and your mods would build'],
+  ['Underground', 'Only what is out of sight: mineshafts, trial chambers'], ['None', 'Nothing builds itself here. What you place yourself still does']];
+const RULE_MOBS = [['Normal', 'Usual', 'As usual for the biome'], ['Never', 'Never', 'Never appears by itself here, phantoms and patrols included'], ['Rare', 'Rare', 'A quarter as often as usual'],
+  ['Often', 'Often', 'Four times as often as usual'], ['Also here', 'Add', 'Lives here even if the biome does not have it. It still needs a spot it can stand on: grass, darkness, water']];
+function openRegionRules() {
+  let R = JSON.parse(E.rulesState());
+  if (!R) return;
+  const L = { tab: 0, picked: ['', ''], queries: ['', ''], focus: null, order: [null, null] };
+  const re = () => { R = JSON.parse(E.rulesState()); };
+  const op = (o, id = '', n = 0) => { E.rulesOp(o, id, n); re(); };
+  const ruled = (t, id) => (t === 0 ? R.mobs : R.ores)[id] !== undefined;
+  /** What has a rule first, then everything else; the order stays while the tab is open, so rows do not jump. */
+  const all = t => {
+    if (L.order[t]) return L.order[t];
+    const from = t === 0 ? CATALOG.mobs : CATALOG.oreKinds, ids = Object.keys(t === 0 ? R.mobs : R.ores);
+    const out = ids.map(id => from.find(e => e[0] === id) || [id, prettifyId(id) + ' (not installed)', 0x888888]);
+    return L.order[t] = [...out, ...from.filter(e => !ids.includes(e[0]))];
+  };
+  const amount = (label, v, act, tip) => F.slider(label, rulePercent(v), ruleSlider(v), act, tip).replace('<input', '<input class="mid"');
+  const left = () => {
+    let h = '<div class="soft fsmall">Random structures</div><div class="fch" style="--per:2">' + RULE_STRUCTURES.map(([n, t], i) => F.btn(n, 'structures', { v: i, on: R.structures === i, tip: t })).join('') + '</div>';
+    h += amount('Monsters', R.monsters, 'monsters', 'None at 0, except mobs set to Also here. Spawners, raids and mobs that belong to a structure stay');
+    h += amount('Animals', R.animals, 'animals', 'The herds a new world starts with, and those that come later. Bats too');
+    h += amount('Water life', R.water, 'water', 'Fish, squid, dolphins and the like');
+    h += F.hint('Mobs follow the rules at once. Structures and ores only in land that is made from now on.');
+    if (R.others) h += F.btn('Use for all regions', 'all', { tip: 'Every region gets these rules. Ctrl+Z in the painter takes it back' });
+    return h;
+  };
+  const right = () => {
+    const t = L.tab, n = k => Object.keys(k).length;
+    let h = `<div class="fch" style="--per:2">${F.btn(n(R.mobs) ? 'Mobs (' + n(R.mobs) + ')' : 'Mobs', 'tab', { v: 0, on: t === 0, tip: 'A rule for a single mob' })}${F.btn(n(R.ores) ? 'Ores (' + n(R.ores) + ')' : 'Ores', 'tab', { v: 1, on: t === 1, tip: 'How much of a single ore, on top of the Ores layer' })}</div>`;
+    h += `<div class="fsearch"><input data-fi="search" placeholder="Search..." maxlength="64" value="${esc(L.queries[t])}" spellcheck="false" autocomplete="off"></div>`;
+    const s = L.queries[t].toLowerCase().trim();
+    const rows = all(t).filter(r => !s || r[1].toLowerCase().includes(s) || r[0].includes(s)).map(([id, name, c]) => {
+      const v = !ruled(t, id) ? '' : t === 0 ? RULE_MOBS[R.mobs[id]][0] : rulePercent(R.ores[id]);
+      return [id, name, c, v];
+    });
+    h += F.list(rows, L.picked[t], 'pick', 'lgo rules');
+    const id = L.picked[t], e = all(t).find(r => r[0] === id);
+    if (!e) return h + `<div class="rfoot">${F.hint(t === 0 ? 'Click a mob to give it a rule here' : 'Click an ore to set how much there is here')}</div>`;
+    if (t === 1) { const v = R.ores[id] !== undefined ? R.ores[id] : 100; return h + `<div class="rfoot">${amount(e[1], v, 'ore', '')}</div>`; }
+    const now = R.mobs[id] !== undefined ? R.mobs[id] : 0;
+    return h + `<div class="rfoot"><div class="fv">${esc(e[1])}</div><div class="fch" style="--per:5">${RULE_MOBS.map(([a, b, tip], i) => F.btn(L.brief ? b : a, 'mob', { v: i, on: now === i, tip })).join('')}</div></div>`;
+  };
+  const form = openForm({
+    title: R.label + ': rules', sprite: '',
+    head: () => [['Done', 'done', { cls: 'go', tip: 'Back to the painter (Esc)' }], ['Clear', 'clear', { off: R.none, tip: 'Everything in this region as in the rest of the world' }]],
+    cards: () => {
+      const rw = Math.round(dlg.clientWidth / G), lw = Math.max(140, Math.min(200, Math.round((rw - 12) * 2 / 5)));
+      dlg.style.setProperty('--lcl', lw * G + 'px');
+      return [{ cls: 'lcol', html: left() }, { cls: 'lright', html: right() }];
+    },
+    after: (body, fm) => {
+      for (const b of body.querySelectorAll('.rules .row .tag')) if (b.textContent === 'Never' || b.textContent === 'None') b.classList.add('warn'); else if (b.textContent) b.classList.add('go');
+      // As in game: the short words ("Usual", "Add") when a mob button is under 46 pixels wide.
+      const mb = body.querySelector('[data-f="mob"]');
+      if (mb && (mb.offsetWidth < 46 * G) !== !!L.brief) { L.brief = !L.brief; return queueMicrotask(() => fm.render()); }
+      if (L.focus) { const el = body.querySelector(`[data-fi="${L.focus.fi}"]`); if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(L.focus.pos, L.focus.pos); } }
+    },
+    act(f, v) {
+      L.focus = null;
+      switch (f) {
+        case 'done': return dlg.close();
+        case 'clear': op('clear'); L.order = [null, null]; return;
+        case 'structures': return op('structures', '', +v);
+        case 'all': return op('all');
+        case 'tab': L.tab = +v; L.order[L.tab] = null; return;
+        case 'pick': L.picked[L.tab] = v; return;
+        case 'mob': return op('mob', L.picked[0], +v);
+      }
+    },
+    slide(f, v) {
+      if (f === 'ore') op('ore', L.picked[1], ruleAt(v));
+      else op(f, '', ruleAt(v));
+    },
+    keys(e) {
+      if (e.target.closest && e.target.closest('input[data-fi]') && (e.key === 'Escape' || e.key === 'Enter')) { e.target.blur(); L.focus = null; return true; }
+      return false;
+    }
+  });
+  const sw = dlg.querySelector('.ftp'); sw.innerHTML = `<i class="sw big" style="background:${hex(R.color)}"></i>`;
+  dlgOn('input', e => {
+    const el = e.target.closest('input[data-fi]'); if (!el) return;
+    L.focus = { fi: 'search', pos: el.selectionStart };
+    L.queries[L.tab] = el.value;
+    form.render();
+  });
 }
