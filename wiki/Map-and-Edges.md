@@ -40,6 +40,7 @@ What you painted stays put when you change the size. The middle of the map is al
 - **Height limit:** no tool paints land above this Y. Normal is Y 250, about as high as Minecraft's own mountains.
 - **Smoothness:** 0% keeps the edges of painted pixels sharp, 100% rounds hills and coasts.
 - **Random structures:** what the game may build by itself on your land. See [Buildings](Buildings#random-structures).
+- **Chest loot:** decide what's in the chests, for the whole world or for one place. See [Chest loot](Chest-Loot).
 - **Clear painting:** starts over, for the dimension you have open.
 
 While you're playing there are two more: **Rebuild an area** and **Undo last change**. Those are in [Painting while playing](Painting-While-Playing).

@@ -13,9 +13,17 @@ Click the **End** tab above the list, or press **U** until you get there. If you
 
 ![The Land height panel](images/end_land_height.png)
 
-The dragon's island in the middle always stays, and so do the way home and the gateways. You can still beat the game.
+The dragon's island in the middle stays where it is, and so do the way home and the gateways. You can always beat the game.
 
-Roads have eight styles of their own here: Pale trail, End stone road, Purpur way, Chorus avenue, Obsidian road, Birch boardwalk, Walled walk and Old ruin road. They bridge the gaps between islands.
+## Change the dragon fight
+
+The middle has a maker of its own: [Dragon arena](Dragon-Arena). Move the pillars, cage the crystals, and fight on hills, in a crater or on broken islands.
+
+![The dragon arena layer](images/arena_layer.png)
+
+## Roads
+
+There are eight styles made for the End: Pale trail, End stone road, Purpur way, Chorus avenue, Obsidian road, Birch boardwalk, Walled walk and Old ruin road. They bridge the gaps between islands.
 
 ## Start from a template
 

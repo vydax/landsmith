@@ -37,10 +37,10 @@ Click **3D sculpting** in the list and click the map where you want to work. Or 
 
 - **A sea cave:** Carve with Brush at the foot of a cliff, a little below the water, with **Let the sea in** on.
 - **A secret passage:** Carve with Tunnel from one side of a mountain to the other, Bends at 50% and **Flat floor** on.
-- **A natural bridge:** Build with Bridge from one canyon wall to the other.
+- **A natural arch:** Build with Bridge from one canyon wall to the other.
 
-| A bridge of rock | A tunnel through a mountain |
+| A natural rock arch | A tunnel through a mountain |
 |---|---|
-| ![A rock bridge in the game](images/sculpt_ingame.jpg) | ![A tunnel in the game](images/sculpt_tunnel.jpg) |
+| ![A rock arch in the game](images/sculpt_ingame.jpg) | ![A tunnel in the game](images/sculpt_tunnel.jpg) |
 
 3D sculpting works in single player. You can have up to 5000 shapes in one painting.

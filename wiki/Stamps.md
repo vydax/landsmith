@@ -8,8 +8,9 @@ A volcano, a canyon or a whole island of your own, in one click. Press **M**.
 |---|---|
 | ![A crater](images/land_stamp_crater.jpg)<br>**Crater**, after Meteor Crater in Arizona | ![A mesa](images/land_stamp_mesa.jpg)<br>**Mesa**, after Monument Valley |
 | ![A canyon](images/land_stamp_canyon.jpg)<br>**Canyon**, after the Grand Canyon | ![A fjord](images/land_stamp_fjord.jpg)<br>**Fjord**, after Geirangerfjord |
+| ![A volcano](images/land_stamp_volcano.jpg)<br>**Volcano**, after Mount Fuji | |
 
-There's also a **Volcano**, after Mount Fuji, with a crater at the top. Paint [lava](Water-and-Lava#lava-in-a-crater) in it if you want it awake.
+The volcano has a crater at the top. Paint [lava](Water-and-Lava#lava-in-a-crater) in it if you want it awake.
 
 | Setting | What it does |
 |---|---|

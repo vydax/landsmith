@@ -8,9 +8,10 @@ Whatever your other mods add shows up in the painter by itself. You don't have t
 | Structures | the **Game** tab of [Buildings](Buildings) |
 | Villages | [Villages](Villages), whole or house by house |
 | Mobs and ores | the [rules of a region](Regions#rules-what-is-different-here) |
-| Loot tables | the **Chests** setting of a [building](Buildings) |
+| Items and loot tables | [Chest loot](Chest-Loot) |
+| Fluids | the **Ground blocks** layer. Paint one over water and it takes the water's place |
 
-The lists have a filter, so you can show only what one mod adds.
+Want only the things from one mod? Type `@` and its name in a search box, like `@terralith`.
 
 ## Terrain mods
 
@@ -20,4 +21,13 @@ With a terrain mod like Terralith or Tectonic, your painting decides the painted
 
 ## Taking a mod out later
 
-If you remove a mod whose blocks or biomes you painted with, new land uses something from the game in its place.
+If you remove a mod whose blocks or biomes you painted with, new land uses the closest thing of the game in its place. Structures from that mod are left out. The top of the painter tells you which mod is missing. Put it back and the painting is as you made it.
+
+The same happens when you load a painting from a friend who has other mods.
+
+## Which mods are tested?
+
+Landsmith is tested next to about 45 other mods. Two pairs don't go together, with or without Landsmith:
+
+- Better End or Better Nether with Wilder Wild
+- Tectonic with Terralith

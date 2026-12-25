@@ -46,6 +46,9 @@ Look at the seed and the world type first. If you use ReTerraForged, that's why:
 **My village isn't there.**
 It needs flat, dry ground, and about 200 blocks of room on a sky island. Also check that **Generate Structures** is on in the world options.
 
+**The painter says a mod is not installed.**
+The painting was made with that mod. You can go on, and the closest things of the game take its place. See [Other mods](Other-Mods#taking-a-mod-out-later).
+
 **The buildings I placed are missing.**
 Turn on **Generate Structures** when you create the world. With that off, Minecraft builds nothing at all.
 
@@ -54,6 +57,9 @@ That's the normal setting. Set **Random structures** to **All** in [Map & edges]
 
 **I changed the painting and the land stayed the same.**
 That land was already explored. Press **Apply** and choose **Rebuild changes**. See [Painting while playing](Painting-While-Playing).
+
+**I changed the dragon arena and the fight is the same.**
+Somebody was already in the End. The new pillars come when you call the dragon back with four end crystals. See [Dragon arena](Dragon-Arena#fight-it-again).
 
 **My road stops at the water.**
 Its style has **Bridges** on **None**. Change that under **Edit style**. A road also stops at a lava river.

@@ -25,6 +25,7 @@ Choose **Own**. The map shows every house and street before the world is made.
 | **Room between** | 0 to 16 blocks between houses |
 | **Layout** | Natural, Grid, Round, One street, or along the roads you drew yourself |
 | **Another variation** | the same village, laid out in another way |
+| **Chests** | what's in the chests of all its houses. Pick a table or [make your own](Chest-Loot) |
 
 ### Choose the houses
 

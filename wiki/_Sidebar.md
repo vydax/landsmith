@@ -30,6 +30,7 @@
 - [Roads](Roads)
 - [Villages](Villages)
 - [Buildings](Buildings)
+- [Chest loot](Chest-Loot)
 - [Regions](Regions)
 - [Names & signs](Names-and-Signs)
 - [Spawn point](Spawn-Point)
@@ -41,6 +42,7 @@
 - [Sky islands](Sky-Islands)
 - [The Nether](The-Nether)
 - [The End](The-End)
+- [Dragon arena](Dragon-Arena)
 
 **Tools**
 - [Brushes](Brushes)

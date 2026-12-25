@@ -9,7 +9,7 @@ Draw a line and you get a river. It works out which way is downhill, cuts its ow
 
 It doesn't matter at which end you start. The river always flows from the high end to the low end and never uphill. If there's a ridge in the way, it cuts a gorge through it.
 
-![A river that cuts through a ridge](images/river_ingame.jpg)
+![A river through the canyonlands](images/river_ingame.jpg)
 
 End it in a lake or the sea and it meets the water at the right level. The width you set (3 to 16 blocks) is the width at its source.
 
@@ -27,6 +27,10 @@ End a river on another river and it becomes a side river that flows into it. Lin
 ## Lava rivers
 
 Switch **Water** to **Lava** in the panel. A lava river steps down the slope in a shallow channel with scorched rock on its banks. Nothing grows beside it, roads stop at it and villages keep away from it.
+
+| In the 3D preview | In the game |
+|---|---|
+| ![A volcano with lava rivers in the 3D preview](images/lava_river.jpg) | ![A lava river running down a volcano to the beach](images/volcano_ingame.jpg) |
 
 It can start in a crater. Paint some [lava](Water-and-Lava#lava-in-a-crater) in there first.
 

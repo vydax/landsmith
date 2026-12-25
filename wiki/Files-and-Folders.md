@@ -7,6 +7,7 @@ Everything Landsmith keeps for you is in the `landsmith` folder of your game fol
 | `landsmith/roads` | your [road styles](Roads), `.landroad` |
 | `landsmith/villages` | your [village types](Villages), `.landvillage` |
 | `landsmith/structures` | your [buildings](Buildings) |
+| `landsmith/loot` | your [loot tables](Chest-Loot), `.landloot` |
 | `landsmith/images` | PNGs to [import](Images), and the ones you exported |
 | `landsmith/brushes` | PNGs to use as a [brush](Brushes) |
 

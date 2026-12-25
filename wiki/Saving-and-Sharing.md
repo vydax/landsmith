@@ -38,8 +38,9 @@ It doesn't include anything you painted afterwards.
 | `.landstamp` | a stamp |
 | `.landroad` | a road style |
 | `.landvillage` | a village type |
+| `.landloot` | a [loot table](Chest-Loot) |
 | `.png` | an [image](Images) for heights or biomes |
 | `.nbt`, `.schem`, `.schematic`, `.litematic` | a [building](Buildings) |
 | `.txt` | a text file with a share code or template code |
 
-If a painting uses blocks or biomes from a mod you don't have, the game's own take their place.
+If a painting uses blocks or biomes from a mod you don't have, the closest ones of the game take their place, and the painter tells you which mod is missing.

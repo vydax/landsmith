@@ -36,6 +36,8 @@ This wiki explains every part of it. New here? Read [Installing](Installing) and
 - [...draw a road with bridges and tunnels?](Roads)
 - [...place a village, or design one myself?](Villages)
 - [...put my own schematic in the world?](Buildings)
+- [...spread ruins and temples over my land?](Buildings#scatter-many-at-once)
+- [...choose what's in the chests?](Chest-Loot)
 - [...stop random structures from spawning in my valley?](Buildings#random-structures)
 - [...show a name when a player walks into an area?](Regions)
 - [...have more monsters in one place and none in another?](Regions#rules-what-is-different-here)
@@ -45,6 +47,7 @@ This wiki explains every part of it. New here? Read [Installing](Installing) and
 - [...get more diamonds or bigger caves?](Caves-and-Ores)
 - [...paint the Nether?](The-Nether)
 - [...paint the End?](The-End)
+- [...change the dragon fight?](Dragon-Arena)
 
 **Working with it**
 - [...see the land in 3D before I create it?](3D-Preview)
