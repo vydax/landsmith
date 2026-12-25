@@ -18,5 +18,5 @@ The land around it doesn't stop at a flat wall. It ends like a floating island, 
 
 - The game won't build structures over void, except strongholds. You need those to get to the End.
 - The eraser turns void back into normal land.
-- In the End, void takes away the game's own islands too, but the dragon's island always stays.
+- In the End, void takes away the game's own islands too, but the dragon's island stays. Want holes in there too? Set the ground of the [dragon arena](Dragon-Arena#the-ground) to **As I paint it**.
 - In single player you see sky below the horizon there, not the usual dark band.

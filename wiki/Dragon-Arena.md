@@ -4,7 +4,7 @@ Make the dragon fight your own: where the pillars stand, how high they are, whic
 
 ## Open it
 
-1. Click the **End** tab above the list.
+1. Click the **End** tab, the third one above the list, or press **U** until you get there.
 2. Go to **Places > Dragon arena**.
 3. Click the map. The arena maker opens.
 

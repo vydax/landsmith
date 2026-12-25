@@ -43,7 +43,7 @@ It replaces what you've painted in this dimension. **Ctrl+Z** brings the old pai
 | Climate | swaps the biomes for a [hot-to-cold gradient](Climate) |
 | Outside | what lies past the edge of the map |
 
-Some templates have a few more, for example how many islands, how many of those are volcanoes, or how high the sky islands float.
+Some templates have a few more, for example how many islands, how many of those are volcanoes, how often their craters hold lava and lava runs down the slopes, or how high the sky islands float.
 
 ## Overworld
 

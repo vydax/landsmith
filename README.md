@@ -1,7 +1,13 @@
 # Landsmith in your browser
 
-Paint Minecraft worlds without Minecraft: biomes, terrain height, water, roads, rivers, villages and floating islands,
-with templates, a 3D preview and share codes that load in the Landsmith mod.
+Paint Minecraft worlds without Minecraft, then load them in the Landsmith mod for Fabric 26.3.
+
+- **Land:** height, erosion, water, lava, rivers, coasts, cliffs, arches, void, and caves and tunnels you carve in 3D
+- **Looks:** biomes, your own biomes, climate, ground blocks, trees and snow
+- **Places:** roads, villages, regions with their own rules, single buildings or a whole map full of scattered structures
+- **Details:** ores, caves, chest loot and the dragon fight
+- **Everywhere:** the Overworld, the Nether, the End and floating islands, with 25 templates and a 3D preview
+
 
 - **How everything works:** [the wiki](https://github.com/vydax/landsmith/wiki)
 - **Online:** https://vydax.github.io/landsmith/

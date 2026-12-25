@@ -43,4 +43,4 @@ Click **3D sculpting** in the list and click the map where you want to work. Or 
 |---|---|
 | ![A rock arch in the game](images/sculpt_ingame.jpg) | ![A tunnel in the game](images/sculpt_tunnel.jpg) |
 
-3D sculpting works in single player. You can have up to 5000 shapes in one painting.
+3D sculpting works in single player and in the [browser version](Browser-Version). You can have up to 5000 shapes in one painting.
