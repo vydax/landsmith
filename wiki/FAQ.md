@@ -32,9 +32,6 @@ No. That's a separate program by someone else, and Landsmith has nothing to do w
 **The Paint World button isn't there.**
 Check that you started the Fabric profile, and that both Landsmith and Fabric API are in your `mods` folder, for Minecraft 26.3. See [Installing](Installing).
 
-**The game won't start and mentions `cozyworldpainter`.**
-You still have the old version of this mod in your `mods` folder. Take that jar out.
-
 **My brush does nothing.**
 It's usually one of these:
 - Something is still selected. Press **Esc**.

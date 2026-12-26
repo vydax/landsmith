@@ -20,10 +20,6 @@ The CurseForge app gets Fabric API for you. If it says there's no file for Lands
 
 > **Where is the download?** The first public beta isn't up yet. I'll post it on the [Discord](https://discord.gg/qUDbJBMBjj) as soon as it is. You can already paint in the [browser version](Browser-Version) and load that painting into the game later.
 
-## Coming from Cozy World Painter
-
-That's what this mod used to be called. Take the old jar out of your `mods` folder first, because the game won't start with both of them in there. Your saves, stamps, brushes and other files are moved to the new folder for you, and the worlds you painted with it keep working.
-
 ## Taking it out again
 
 You can remove the mod whenever you want and your world still opens. Everything you've explored stays the way it is, and anything new is plain Minecraft.

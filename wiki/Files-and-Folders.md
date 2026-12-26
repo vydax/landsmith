@@ -19,5 +19,3 @@ These two are inside the world itself:
 | `<world>/datapacks/landsmith_biomes` | [your own biomes](Custom-Biomes), if you made any |
 
 On a server, a painting in the `landsmith` folder next to `server.properties` [makes the new world](Servers).
-
-Files from when the mod was called Cozy World Painter (`.cwpm`, `.cwpc` and `CWP1-` codes) still work.
