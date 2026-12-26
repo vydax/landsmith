@@ -376,6 +376,8 @@ dialog.screen{width:100vw;height:100dvh;max-width:none;max-height:none;padding:c
 .sculptp .one button{flex:1;min-width:0}
 .sculptp button{height:calc(15*var(--g));min-height:0;padding:0 calc(2*var(--g));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sculptp .gap3{height:calc(3*var(--g));flex:none}
+.sculptp .four{display:grid;grid-template-columns:repeat(4,1fr);column-gap:calc(3*var(--g));row-gap:calc(2*var(--g));margin-bottom:calc(5*var(--g));flex:none}
+.sculptp .four button{height:calc(16*var(--g));padding:0;display:flex;align-items:center;justify-content:center}
 .sculptp .scl{flex:none;margin-bottom:calc(1*var(--g))}
 .sculptp .scl span{display:block;height:calc(10*var(--g));line-height:calc(10*var(--g));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sculptp .scl input{display:block;width:100%;margin:0}

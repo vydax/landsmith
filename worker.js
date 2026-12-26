@@ -51,6 +51,11 @@ onmessage = async e => {
       const buf = out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
       return postMessage({ result: buf, extra: E.checkInfo() }, [buf]);
     }
+    else if (d.op === 'smap') { // what 3D sculpting did, for the flat map: this worker's share of it (SculptView)
+      out = E.sculptMapMake(new Int8Array(d.cwpm), d.dim, d.unit, d.part, d.parts);
+      const buf = out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+      return postMessage({ result: buf, names: E.sculptMapNames(), id: d.id }, [buf]);
+    }
     else if (d.op === 'erode') out = E.erode(new Int8Array(d.cwpm), d.sky, d.strength, d.seed);
     const buf = out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
     postMessage({ result: buf, tag: d.op, id: d.id }, [buf]);

@@ -1693,13 +1693,69 @@ function bindMap() {
 function levelFor(z) { let l = 1; while (l < 16 && z * l < 0.5) l *= 2; return l; }
 
 function invalidate(d) {
-  if (d[0]) { for (const t of tiles.values()) t.ok = false; return; }
+  if (d[0]) { for (const t of tiles.values()) t.ok = false; for (const t of fineTiles.values()) t.ok = false; return; }
   if (d[1] > d[3]) return;
   for (const [k, t] of tiles) {
     const [l, tx, ty] = k.split(':').map(Number), span = TILE * l;
     if (tx * span <= d[3] && (tx + 1) * span > d[1] && ty * span <= d[4] && (ty + 1) * span > d[2]) t.ok = false;
   }
+  for (const [k, t] of fineTiles) { // CanvasRenderer.markRect: the fine tiles over the same pixels
+    const [r, tx, ty] = k.split(':').map(Number);
+    if (tx * TILE <= d[3] * r + r && (tx + 1) * TILE > d[1] * r && ty * TILE <= d[4] * r + r && (ty + 1) * TILE > d[2] * r) t.ok = false;
+  }
 }
+
+// ---- what 3D sculpting did, on the flat map (SculptView): workers work it out, a share each ------------------------
+const fineTiles = new Map(); // key "ratio:tx:ty" -> {c, ok}
+const sculptMap = { workers: [], job: 0 };
+function sculptMapStart() {
+  const job = E.sculptMapJob();
+  if (!job) return;
+  const parts = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+  while (sculptMap.workers.length < parts) {
+    const w = new Worker(WORKER_URL);
+    w.onmessage = e => {
+      const d = e.data;
+      if (d.progress !== undefined || d.id === undefined) return;
+      const [j, part] = d.id;
+      if (d.error) { console.warn('sculpted land for the map: ' + d.error); return E.sculptMapFailed(j); }
+      E.sculptMapPart(j, part, parts, new Int32Array(d.result), d.names);
+    };
+    sculptMap.workers.push(w);
+  }
+  const cwpm = E.sculptMapPainting(), unit = E.sculptMapUnit();
+  sculptMap.workers.slice(0, parts).forEach((w, part) => w.postMessage({ op: 'smap', cwpm: cwpm.buffer.slice(cwpm.byteOffset, cwpm.byteOffset + cwpm.byteLength), dim: S.dim, unit, part, parts, id: [job, part] }));
+}
+
+/** CanvasRenderer.drawFine: parts of the canvas in more detail than its pixels have, over them when zoomed in. */
+function drawFine(X, Y, z, cw, ch, budget) {
+  const r = E.fineRatio();
+  if (!r) return;
+  for (const k of fineTiles.keys()) if (!k.startsWith(r + ':')) fineTiles.delete(k);
+  const f = z / r; // CSS pixels a fine pixel
+  if (f / G * FINE_MAX < 1) return;
+  const w = S.w * r, h = S.h * r;
+  const x0 = Math.max(0, Math.floor(-X / f)), y0 = Math.max(0, Math.floor(-Y / f));
+  const x1 = Math.min(w - 1, Math.floor((cw - X) / f)), y1 = Math.min(h - 1, Math.floor((ch - Y) / f));
+  for (let ty = Math.floor(y0 / TILE); ty <= Math.floor(y1 / TILE); ty++)
+    for (let tx = Math.floor(x0 / TILE); tx <= Math.floor(x1 / TILE); tx++) {
+      const px = tx * TILE, py = ty * TILE, tw = Math.min(TILE, w - px), th = Math.min(TILE, h - py), key = r + ':' + tx + ':' + ty;
+      if (!E.fineIn(px, py, px + tw - 1, py + th - 1)) { fineTiles.delete(key); continue; }
+      let t = fineTiles.get(key);
+      if (!t) { t = { c: document.createElement('canvas'), ok: false, drawn: false }; fineTiles.set(key, t); }
+      if (!t.ok && performance.now() < budget) {
+        t.c.width = tw; t.c.height = th;
+        const pxs = E.renderFine(px, py, tw, th);
+        t.c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pxs.buffer, pxs.byteOffset, tw * th * 4), tw, th), 0, 0);
+        t.ok = t.drawn = true;
+      }
+      if (!t.drawn) continue;
+      const gx0 = Math.round(X + px * f), gy0 = Math.round(Y + py * f), gx1 = Math.round(X + (px + tw) * f), gy1 = Math.round(Y + (py + th) * f);
+      ctx.drawImage(t.c, 0, 0, tw, th, gx0, gy0, gx1 - gx0, gy1 - gy0);
+    }
+  if (fineTiles.size > 300) { const all = [...fineTiles.keys()]; for (let i = 0; i < all.length - 300; i++) fineTiles.delete(all[i]); }
+}
+const FINE_MAX = 3;
 
 function renderTile(l, tx, ty) {
   const span = TILE * l, n = TILE;
@@ -1731,6 +1787,7 @@ function frame() {
   }
   if (ui.fitFor !== S.w + 'x' + S.h + 'x' + S.bpp) { tiles.clear(); fitView(); }
   invalidate(E.takeDirty());
+  sculptMapStart();
   if (ui.vecDirty) { vec = JSON.parse(E.vectors()); ui.vecDirty = false; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -1767,6 +1824,7 @@ function frame() {
     ctx.drawImage(t.c, X + tx * span * z, Y + ty * span * z, t.c.width * l * z, t.c.height * l * z);
   }
   if (tiles.size > 2500) pruneTiles();
+  drawFine(X, Y, z, cw, ch, budget + 4);
   drawTrace(X, Y, z);
   drawVectors(X, Y, z);
   const mineStamp = S.tool === T.STAMP && S.stamp.mine;
@@ -2003,7 +2061,7 @@ function drawVectors(X, Y, z) {
   if (vec.free) drawLine(vec.free, S.roadsMode === 1 ? S.riverWidth : S.roadWidth, draftC, X, Y, z);
   drawOutline(X, Y, z);
   drawArches(X, Y, z);
-  if (S.view === V.CLIFFS && S.sculptMode) drawSculpts(X, Y, z);
+  drawPassages(X, Y, z);
   drawPlacements(X, Y, z);
   drawArenaOnMap(X, Y, z);
   drawArea(X, Y, z);
@@ -2042,9 +2100,65 @@ function drawArenaOnMap(X, Y, z) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(arenaCv, Math.round(X + (-ARENA.HALF - minBX()) * per), Math.round(Y + (-ARENA.HALF - minBZ()) * per), side, side);
 }
-/** Where the land is sculpted: a thin line along each shape, a dot for a single ball (drawSculpts). */
-function drawSculpts(X, Y, z) {
-  for (const k of vec.sculpts || []) drawLine(k.p.length === 2 ? [...k.p, ...k.p] : k.p, Math.max(2, k.r), k.carve ? 0xFFB347 : 0x8FE08A, X, Y, z);
+/** Passages and caves under the ground: dots along both walls, or along the middle of a narrow one, and a ring of them for a cave (drawPassages). */
+function drawPassages(X, Y, z) {
+  const q = E.passages();
+  if (!q[0]) return;
+  // In GUI pixels, as the game draws them.
+  const vw = map.clientWidth / G, vh = map.clientHeight / G, scale = z / G / S.bpp, ox = X / G - (minBX() - 0.5) * scale, oy = Y / G - (minBZ() - 0.5) * scale;
+  const light = hex(S.view === V.CLIFFS && S.sculptMode ? 0xFFB347 : 0xF4DDB0);
+  const mark = (x, y) => {
+    const ix = Math.round(x), iy = Math.round(y);
+    ctx.fillStyle = 'rgba(42,31,27,0.753)'; ctx.fillRect((ix - 1) * G, (iy - 1) * G, 3 * G, 3 * G);
+    ctx.fillStyle = light; ctx.fillRect(ix * G, iy * G, G, G);
+  };
+  const clip = (ax, ay, bx, by, x0, y0, x1, y1) => { // Liang-Barsky: the part of a segment inside a box, as t0, t1
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    for (const [p, qq] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
+      if (p === 0) { if (qq < 0) return null; continue; }
+      const t = qq / p;
+      if (p < 0) { if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; }
+    }
+    return [t0, t1];
+  };
+  let all = 0, apart = 4;
+  // Measured first: however many there are, they take at most so many dots.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < q.length;) {
+      const radius = q[i], len = q[i + 1], p = q.subarray(i + 2, i + 2 + len), n = len / 2;
+      i += 2 + len;
+      const r = Math.max(2, radius * scale);
+      let length = 0, gone = 0;
+      for (let k = 1; k < n; k++) length += Math.hypot(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]) * scale;
+      if (length < 6) {
+        const x = ox + p[Math.floor(n / 2) * 2] * scale, y = oy + p[Math.floor(n / 2) * 2 + 1] * scale;
+        if (x + r < 0 || y + r < 0 || x - r > vw || y - r > vh) continue;
+        if (r < 5) { if (pass === 1) mark(x, y); continue; }
+        all += r * Math.PI * 2;
+        const dots = pass === 0 ? 0 : Math.floor(Math.max(6, r * Math.PI * 2 / apart));
+        for (let d = 0; d < dots; d++) mark(x + Math.cos(d * Math.PI * 2 / dots) * r, y + Math.sin(d * Math.PI * 2 / dots) * r);
+        continue;
+      }
+      const walls = r >= 4;
+      for (let k = 1; k < n; k++) {
+        const ax = ox + p[k * 2 - 2] * scale, ay = oy + p[k * 2 - 1] * scale, bx = ox + p[k * 2] * scale, by = oy + p[k * 2 + 1] * scale;
+        const l = Math.hypot(bx - ax, by - ay);
+        const t = l === 0 ? null : clip(ax, ay, bx, by, -r - 2, -r - 2, vw + r + 2, vh + r + 2);
+        if (t && pass === 0) all += l * (t[1] - t[0]) * (walls ? 2 : 1);
+        else if (t) {
+          const nx = walls ? -(by - ay) / l * r : 0, ny = walls ? (bx - ax) / l * r : 0;
+          for (let at = Math.ceil((gone + l * t[0]) / apart) * apart - gone; at < l * t[1]; at += apart) {
+            const x = ax + (bx - ax) * at / l, y = ay + (by - ay) * at / l;
+            mark(x + nx, y + ny);
+            if (walls) mark(x - nx, y - ny);
+          }
+        }
+        gone += l;
+      }
+    }
+    apart = Math.max(4, all / 1200);
+  }
 }
 
 function node(x, y, target) {
@@ -3188,14 +3302,24 @@ function openPreview(px, py, sculptOn) {
     };
     let budget = 1500; // dots: a painting may be full of shapes; the one about to go and the next one always show
     for (let i = 0; i < o.length;) {
-      const c = OUTLINE[o[i]], n = o[i + 1], hot = o[i] >= 2;
-      if (!hot && budget <= 0) { i += 2 + 3 * n; continue; }
+      const c = OUTLINE[o[i]], n = o[i + 1], wires = o[i + 2], hot = o[i] >= 2, at = i + 3, wat = at + 3 * n;
+      i = wat + 5 * wires;
+      if (!hot && budget <= 0) continue;
       let lastP = null;
       for (let q = 0; q < n; q++) {
-        const x = o[i + 2 + 3 * q], y = o[i + 3 + 3 * q], r = o[i + 4 + 3 * q];
+        const x = o[at + 3 * q], y = o[at + 1 + 3 * q], r = o[at + 2 + 3 * q];
         if (Number.isNaN(x)) { lastP = null; continue; }
         const near = x > -r && y > -r && x < vw + r && y < vh + r;
-        if (near && (q === 0 || q === n - 1)) {
+        if (near && (q === 0 || q === n - 1) && wires) {
+          // Its edges: a body with corners is told by those, not by a ring.
+          for (let e = wat; e < wat + 5 * wires; e += 5) {
+            if (o[e] !== q || Number.isNaN(o[e + 1])) continue;
+            const ax = o[e + 1], ay = o[e + 2], cx = o[e + 3], cy = o[e + 4];
+            const dots = Math.floor(Math.max(1, Math.min(90, Math.hypot(cx - ax, cy - ay) / 2)));
+            for (let d = 0; d < dots; d++) dot(ax + (cx - ax) * d / dots, ay + (cy - ay) * d / dots, c);
+            if (!hot) budget -= dots;
+          }
+        } else if (near && (q === 0 || q === n - 1)) {
           const dots = Math.floor(Math.max(10, Math.min(140, r * 3.5)));
           for (let d = 0; d < dots; d++) { const a = d * Math.PI * 2 / dots; dot(x + Math.cos(a) * r, y + Math.sin(a) * r, c); }
           if (!hot) budget -= dots;
@@ -3207,7 +3331,6 @@ function openPreview(px, py, sculptOn) {
         }
         lastP = [x, y];
       }
-      i += 2 + 3 * n;
     }
   };
   // The panel (SculptTools.drawPanel), as the page's own buttons and sliders.
@@ -3226,6 +3349,8 @@ function openPreview(px, py, sculptOn) {
       <div class="two">${tg('Brush', t.mode === 0, 'mode0', 'Click or drag over the land')}${tg(t.carve ? 'Tunnel' : 'Bridge', t.mode === 1, 'mode1',
         t.carve ? 'Click one end, then the other: a passage right through the land' : 'Click one end, then the other: a natural arch of rock across a gap')}</div>
       <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Circles round all that is sculpted, caves under the ground too')}</div><div class="gap3"></div>`;
+    if (t.mode === 0 || t.mode === 1 && t.carve) // a bridge has a form of its own
+      h += `<div class="four">${SCULPT_SHAPES.map(([name, pic], i) => `<button class="${t.shape === i ? 'on' : ''}" data-sc="shape${i}" title="${esc(name + ': ' + aboutShape(i, t))}">${spriteImg(pic)}</button>`).join('')}</div>`;
     if (t.mode !== 2) {
       h += sl('Size ' + t.radius * 2, Math.sqrt((t.radius - t.minR) / (t.maxR - t.minR)), 'radius', 'How wide, in blocks (Shift + mouse wheel)');
       h += sl('Rough ' + t.roughness + '%', t.roughness / 100, 'roughness', '0% is perfectly smooth, 100% as lumpy as natural rock');
@@ -3246,6 +3371,21 @@ function openPreview(px, py, sculptOn) {
     const keep = pvTools.scrollTop;
     pvTools.innerHTML = h;
     pvTools.scrollTop = keep;
+  };
+  // SculptShape, in its order, with its picture (SculptTools.PICTURES) and what it makes (SculptTools.about).
+  const SCULPT_SHAPES = [['Ball', 'SHAPE_BALL'], ['Dome', 'SHAPE_DOME'], ['Disc', 'SHAPE_DISC'], ['Cylinder', 'SHAPE_CYLINDER'], ['Cone', 'SHAPE_CONE'],
+    ['Pyramid', 'SHAPE_PYRAMID'], ['Cube', 'SHAPE_CUBE'], ['Diamond', 'SHAPE_DIAMOND']];
+  const aboutShape = (k, t) => {
+    const line = t.mode === 1, c = t.carve;
+    return [
+      line ? 'a round tunnel' : c ? 'round hollows and caves' : 'round hills and boulders',
+      line ? 'a tunnel with a flat floor and a round roof' : c ? 'a hall with a flat floor and a round roof' : 'a round hill that stands flat on the ground',
+      line ? 'a low, wide crack' : c ? 'a shallow, flat bowl' : 'a flat slab: ledges, terraces, plateaus',
+      line ? 'a tunnel with a flat floor and roof' : c ? 'a shaft with straight walls' : 'a pillar or a table mountain',
+      line ? 'a passage that narrows to the bottom' : c ? 'a round pit that narrows down' : 'a peak; dragged, a sharp ridge',
+      line ? 'a passage that narrows to the bottom' : c ? 'a square pit that narrows down' : 'a peak with four flat sides',
+      line ? 'a square corridor' : c ? 'a pit or room with straight walls' : 'blocks, walls and platforms',
+      line ? 'a passage with slanted walls' : c ? 'a hollow with eight flat sides' : 'a crystal with eight flat sides'][k];
   };
   // SculptTools.drawBlocks: a search box, the blocks (Natural rock first), and Back.
   const chooser = t => {
@@ -3272,6 +3412,7 @@ function openPreview(px, py, sculptOn) {
     if (a === 'undo' || a === 'redo') return undoSculpt(a === 'redo');
     if (a.startsWith('carve')) E.sculptSet('carve', +a.slice(5));
     else if (a.startsWith('mode')) E.sculptSet('mode', +a.slice(4));
+    else if (a.startsWith('shape')) E.sculptSet('shape', +a.slice(5));
     else E.sculptSet(a, 0);
     tools(); outlines();
   };
