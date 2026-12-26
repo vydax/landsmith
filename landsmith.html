@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Landsmith</title>
-<meta name="claude:search" content="A browser version of Landsmith (formerly Cozy World Painter), a Minecraft world painting mod: paint biomes, terrain height, water, roads, rivers, villages and floating islands on a pixel map, build starter worlds from templates, and share painting codes that load in the game. Brown and beige pixel-art interface with a big zoomable map canvas, a layer list and tool bar. Also called a world painter, map editor or terrain designer.">
+<meta name="claude:search" content="A browser version of Landsmith, a Minecraft world painting mod: paint biomes, terrain height, water, roads, rivers, villages and floating islands on a pixel map, build starter worlds from templates, and share painting codes that load in the game. Brown and beige pixel-art interface with a big zoomable map canvas, a layer list and tool bar. Also called a map editor or terrain designer.">
 <style>
 /* The game's look (fabric client Ui.java + PainterScreen): every size is in GUI pixels, --g CSS pixels each,
    picked like the game's Auto GUI scale (app.js guiScale). Generated from GUI units: N*var(--g). */
@@ -1944,7 +1944,7 @@ function templatesSetup(pw) {
     <div class="lbl">Share code</div>` + buttonPair(pw, ['id="pgCopy"', 'Copy', 'Copy this painting as a code to send to a friend'],
     ['id="pgLoad"', 'Load', 'Load the painting code you copied (Ctrl+Z brings yours back)']) +
     `<div class="lbl">Painting file</div>` + buttonPair(pw, ['id="pgSave"', 'Save file', "Download this painting as a .landpaint file. To open it in game, drop it on the painter's window (or on Saves to keep it there); this page opens it too"],
-    ['id="pgOpen"', 'Open...', 'Open a .landpaint painting file (or an older .cwpm), or a text file holding a share code (you can also drop one on the page)']);
+    ['id="pgOpen"', 'Open...', 'Open a .landpaint painting file, or a text file holding a share code (you can also drop one on the page)']);
 }
 function imagesSetup(pw) {
   let h = `<button id="sImport" title="Height and biome maps as PNG images: a drawn map becomes biomes, a height map becomes land, with its rivers and lakes">Import a picture...</button>` +
@@ -5212,7 +5212,7 @@ async function openFile(f) {
   if (buf[0] === 0x1f && buf[1] === 0x8b) m = E.importCwpm(new Int8Array(buf.buffer), f.name);
   else if (/^\s*(LAND1|CWP1)-/.test(new TextDecoder().decode(buf.subarray(0, 64)))) m = E.loadCode(new TextDecoder().decode(buf));
   else if (buf[0] === 0x89 && buf[1] === 0x50) return openImages(f, buf);
-  else m = '!That is not a painting: open a .landpaint or .cwpm file, or a text file with a share code';
+  else m = '!That is not a painting: open a .landpaint file, or a text file with a share code';
   if (dlg.open && !m.startsWith('!')) dlg.close();
   toast(m.replace(/^!/, '')); refresh();
 }
@@ -5389,11 +5389,11 @@ function stampPanel() {
 function clipPanel() {
   const st = S.stamp, n = ui.stamps.length + (st.board ? 1 : 0);
   if (!n) return `<p class="soft">No stamps yet. Select an area with the Select tool, then Copy (Ctrl+C) to paste it elsewhere, or Save as stamp to keep it. Stamps stay in this browser; Download gives a .landstamp file that loads in the game and in friends' browsers (Add stamps).</p>
-    <button data-js="stampAdd" title="Load .landstamp (or older .cwpc) files from the game's stamps folder or from friends">Add stamps</button>`;
+    <button data-js="stampAdd" title="Load .landstamp files from the game's stamps folder or from friends">Add stamps</button>`;
   let h = `<div class="list clips" id="clipList">`;
   if (st.board) h += `<button class="row" data-js="clipPick" data-cid="0" title="The piece you copied last (Ctrl+V)">Copied piece<span class="tag">${st.boardW}×${st.boardH}</span></button>`;
   for (const e of ui.stamps) h += `<button class="row" data-js="clipPick" data-cid="${e.id}" title="A saved stamp: click it, then click the canvas">${esc(e.name)}<span class="tag">${e.w}×${e.h}</span></button>`;
-  h += `</div><div class="grid2"><button data-js="stampAdd" title="Load .landstamp (or older .cwpc) files from the game's stamps folder or from friends">Add stamps</button>
+  h += `</div><div class="grid2"><button data-js="stampAdd" title="Load .landstamp files from the game's stamps folder or from friends">Add stamps</button>
     <button data-js="stampDownload" id="stDl" title="Download the picked stamp as a .landstamp file (drop it on the painter in game to add it there)">Download</button></div>`;
   if (!st.hasClip) return h + `<p class="soft">Pick a piece, then click the canvas to put it down.</p>`;
   if (st.entry) h += `<input class="search" id="stampName" maxlength="32" placeholder="Stamp name">`;
