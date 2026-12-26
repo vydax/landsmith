@@ -2,7 +2,7 @@
 
 ## Size
 
-**[** and **]** make the brush smaller and bigger. **Shift + wheel** does the same.
+**[** and **]** make the brush smaller and bigger. You can also hold Shift and turn the wheel (**Shift + wheel**).
 
 ## Shape
 
@@ -29,10 +29,10 @@ Press **K** to open the brush settings.
 | **Pencil** or **Spray** | Pencil covers its shape at once. Spray builds up while you hold the button |
 | **Flow** | how much each dab of the spray covers |
 
-**Reset brush** goes back to the normal one.
+If you've changed so much that nothing makes sense any more, **Reset brush** gives you the normal one back.
 
 ## Use your own image
 
-Open the brushes folder from the panel and put a grey PNG in it. It's in the list right away. A height map of a real mountain makes a very good brush.
+Any grey PNG can be a brush. Open the brushes folder from the panel and put your PNG in it, and it's in the list right away. Try it with a height map of a real mountain, that works very well.
 
-You can also paint in mirror image, or only on slopes. See [Limits and symmetry](Limits-and-Symmetry).
+You can also paint in mirror image, or only on slopes. That's in [Limits and symmetry](Limits-and-Symmetry).

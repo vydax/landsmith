@@ -1,4 +1,4 @@
-How high the land is. This is where the mountains, hills and valleys come from.
+This is where your mountains, hills and valleys come from.
 
 ![The Terrain height panel](images/layer_height.png)
 
@@ -15,31 +15,29 @@ How high the land is. This is where the mountains, hills and valleys come from.
 
 **Strength** is how many blocks each dab moves, from 1 to 16.
 
-Flatten has three ways of working: **Level** fills hollows and cuts bumps, **Raise** only fills, **Lower** only cuts.
+Flatten can work in three ways. **Level** fills hollows and cuts bumps, **Raise** only fills and **Lower** only cuts.
 
-What you paint is the average. The game adds its own small hills, rocks and bumps, so a flat painted area is not as flat as a table.
+What you paint is the average height. The game still puts its own little hills, rocks and bumps on top, so don't expect a flat area to be as flat as a table.
 
 ## Make a mountain that looks real
 
 1. Pick **Raise** and set the brush shape to **Mountain** or **Dome** ([Brushes](Brushes), K).
-2. Click a few times close together. Real mountains are never one round bump.
-3. Pull a ridge or two down from the top with a smaller brush.
+2. Click a few times close together. One round bump never looks like a real mountain.
+3. Take a smaller brush and pull a ridge or two down from the top.
 4. Pick **Erode** and go over it, or press **Erode all** to do the whole map at once.
 
-Before and after erosion, on the map:
+Please don't skip that last step. This is the same mountain before and after it:
 
 | Before | After |
 |---|---|
 | ![A smooth mountain](images/land_erosion_before.png) | ![The same mountain with gullies](images/land_erosion_after.png) |
 
-Erosion is what makes the difference, so don't skip it.
-
 ## No idea where to start?
 
-Paint your [biomes](Biomes) first and press **From biomes**. Every bit of land without a painted height gets one that suits its biome: mountains rise, plains roll, mesas get steps, swamps lie at the waterline. Click it again for another version.
+Then do it the other way around. Paint your [biomes](Biomes) first and press **From biomes**. All the land without a painted height then gets one that fits its biome, so mountains go up, plains roll a little, mesas get steps and swamps end up at the waterline. Click it again if you want another version.
 
 ## How high can I go?
 
-Up to the **Height limit** in [Map & edges](Map-and-Edges). That starts at Y 250. Minecraft's own mountains go about that high as well. You can raise it to the build limit.
+Up to the **Height limit** in [Map & edges](Map-and-Edges). It starts at Y 250, which is about as high as Minecraft's own mountains, but you can raise it to the build limit.
 
-**More shapes:** [Cliffs and arches](Cliffs-and-Arches), [Stamps](Stamps) for a volcano or canyon in one click, and [3D sculpting](3D-Sculpting) for caves and overhangs.
+For other shapes, have a look at [Cliffs and arches](Cliffs-and-Arches), at the [stamps](Stamps) if you want a volcano or a canyon in one click, and at [3D sculpting](3D-Sculpting) for caves and overhangs.

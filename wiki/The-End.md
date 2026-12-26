@@ -1,4 +1,4 @@
-Click the **End** tab above the list, or press **U** until you get there. If you leave it empty, you get the normal End.
+Click the **End** tab above the list, or press **U** until you get there. If you don't paint anything, you get the normal End.
 
 ![Painting the End](images/end_biomes.png)
 
@@ -13,17 +13,17 @@ Click the **End** tab above the list, or press **U** until you get there. If you
 
 ![The Land height panel](images/end_land_height.png)
 
-The dragon's island in the middle stays where it is, and so do the way home and the gateways. You can always beat the game.
+The dragon's island in the middle stays where it is, and so do the way home and the gateways. Whatever you paint, you can still beat the game.
 
 ## Change the dragon fight
 
-The middle has a maker of its own: [Dragon arena](Dragon-Arena). Move the pillars, cage the crystals, and fight on hills, in a crater or on broken islands.
+The middle of the End has its own maker, the [Dragon arena](Dragon-Arena). It lets you move the pillars, put cages around the crystals, and fight on hills, in a crater or on broken islands.
 
 ![The dragon arena layer](images/arena_layer.png)
 
 ## Roads
 
-There are eight styles made for the End: Pale trail, End stone road, Purpur way, Chorus avenue, Obsidian road, Birch boardwalk, Walled walk and Old ruin road. They bridge the gaps between islands.
+There are eight styles made for the End: Pale trail, End stone road, Purpur way, Chorus avenue, Obsidian road, Birch boardwalk, Walled walk and Old ruin road. They get a bridge wherever there's a gap between islands.
 
 ## Start from a template
 
@@ -33,4 +33,4 @@ There are four: [Drifting land, Broken rings, Outer isles and Spires](Templates#
 
 ## Good to know
 
-- End cities come with **Random structures** on **All**, which is the normal setting here. You can also place one yourself under [Buildings](Buildings).
+End cities come with **Random structures** on **All**, and here that's the normal setting. You can also place one yourself under [Buildings](Buildings).

@@ -1,6 +1,6 @@
-You can change every key under **Options > Controls > Key Binds > Landsmith**. Side buttons of your mouse work too.
+Every key can be changed under **Options > Controls > Key Binds > Landsmith**, and the side buttons of your mouse work too.
 
-The painter's keys do nothing while you're playing, so it's fine if they're the same as the game's own.
+The painter's keys only work in the painter, so it's fine if they're the same as the game's own.
 
 ## While playing
 

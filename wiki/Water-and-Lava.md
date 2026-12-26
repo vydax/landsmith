@@ -1,4 +1,4 @@
-The coastline is the first thing to draw. It decides what is land, what is sea and where the lakes are.
+Start with the coastline. Once you know where the sea is, the rest of the map is a lot easier.
 
 ![The Water and lava panel](images/layer_water.png)
 
@@ -11,29 +11,29 @@ The coastline is the first thing to draw. It decides what is land, what is sea a
 | **Lava** | lakes and seas of lava on scorched basalt |
 | **Dry** | ground below sea level that stays dry. The sea doesn't pour in |
 
-Nothing at all is a fifth choice, but that has its own layer: [Void](Void).
+If you want nothing there at all, not even a bottom, use [Void](Void). That's a separate layer.
 
 ## Make an island
 
-1. Pick **Water** and use the **Fill** tool (F) to turn the whole map into sea.
-2. Pick **Land** and brush the shape of your island.
-3. Go to [Map & edges](Map-and-Edges) and set **Outside** to **Ocean**, so nothing pops up on the horizon.
-4. Give it some shape with [Terrain height](Terrain-Height).
+1. Pick **Water** and click the map with the **Fill** tool (F), so everything is sea.
+2. Pick **Land** and brush your island in.
+3. Go to [Map & edges](Map-and-Edges) and set **Outside** to **Ocean**. Otherwise you may see normal Minecraft land on the horizon.
+4. Go to [Terrain height](Terrain-Height) and give it some hills.
 
 ## Make a lake
 
-Brush **Water** on land, or draw a hollow in the height first and fill that. For the hollow, pick **Water** and set the fill tool to **Basin**. One click pours water into all the connected painted ground below sea level.
+The quick way is to brush **Water** on your land. For a nicer one, dig a hollow in the height first, pick **Water** and set the fill tool to **Basin**. One click then fills all the connected painted ground below sea level.
 
 ## Lava in a crater
 
-Paint **Lava** on high ground, like a crater or a hollow in a mountain, and it becomes a pool that lies level with the rim. The [volcano stamp](Stamps) makes a crater for it.
+If you paint **Lava** on high ground, like in a crater or a hollow in a mountain, you get a pool that's level with the rim. The [volcano stamp](Stamps) already has a crater for it.
 
 ## A dry valley below sea level
 
-Paint **Dry** on it. Leave a rim of normal land where it touches the sea.
+Paint **Dry** where you want it, and leave a rim of normal land where it touches the sea.
 
 ## Tips
 
-- Fluids from another mod work too. Paint water, then paint that fluid over it as a [ground block](Ground-Trees-and-Snow#ground-blocks).
-- For the edge of the water, a beach or a cliff, see [Coasts](Coasts).
-- For a stream, don't paint a thin line of water. Use [Rivers](Rivers): those run downhill.
+- Fluids from other mods work too. Paint water first, then paint their fluid over it as a [ground block](Ground-Trees-and-Snow#ground-blocks).
+- Beaches and cliffs along the water have their own page, [Coasts](Coasts).
+- Don't paint a stream as a thin line of water. Draw it with [Rivers](Rivers), then it runs downhill like it should.

@@ -1,4 +1,4 @@
-Decide what's in the chests: in one building, in one village, or everywhere in the world.
+You decide what's in the chests. That can be in one building, in one village, or everywhere in the world.
 
 ![A loot table of your own](images/loot_table.png)
 
@@ -7,9 +7,9 @@ Decide what's in the chests: in one building, in one village, or everywhere in t
 A loot table is a list of what a chest can have in it.
 
 1. Click **Map & edges**, then **Chest loot...**
-2. Press **+ New...** and pick what to start from: an empty table, one you saved before, or a copy of any table of the game or a mod.
+2. Press **+ New...** and pick what to start from. That can be an empty table, one you saved before, or a copy of any table from the game or a mod.
 3. Type a name at the top.
-4. Press **+ Add items...** and click what you want in it. Items from your mods are in the list too.
+4. Press **+ Add items...** and click what you want in it. The items from your mods are in the list too.
 5. Press **Back to the table** and click an item to change it.
 
 ![Adding items to a table](images/loot_add.png)
@@ -21,7 +21,7 @@ A loot table is a list of what a chest can have in it.
 | **Enchanted** | with a random enchantment. A book becomes an enchanted book |
 | **Take out** | removes the item from the table |
 
-At the top it says how many things a chest gets on average, so you can see if it's too generous.
+At the top you can see how many things a chest gets on average, in case you've been a bit too generous.
 
 ## Use it in one building or village
 
@@ -31,11 +31,11 @@ At the top it says how many things a chest gets on average, so you can see if it
 
 ![Picking a table for a building](images/loot_pick.png)
 
-**My tables...** at the bottom opens the loot screen from here.
+If you still have to make one, **My tables...** at the bottom opens the loot screen.
 
 ## Use it in the whole world
 
-Open the tab **The game's**. That's every loot table of the game and your mods. Pick one, then choose:
+Open the tab **The game's**. That's a list of every loot table from the game and your mods. Pick one and choose what happens with it:
 
 | | |
 |---|---|
@@ -45,17 +45,17 @@ Open the tab **The game's**. That's every loot table of the game and your mods. 
 
 ![Your loot on top of the village armorer's](images/loot_games.png)
 
-It counts for every chest that uses that table: temples, villages, mineshaft carts, structures from mods.
+It counts for every chest that uses that table, so also for temples, villages, the carts in mineshafts and structures from mods.
 
-**All village chests at once?** Type "village" in the search box, set one of them, and press **Same for these**. Every table in the list gets the same setting.
+To change all village chests at once, type "village" in the search box, set one of them, and press **Same for these**. Every table in the list then gets the same setting.
 
 ## Keep it or share it
 
-**Save** keeps the table for your other worlds. It becomes a `.landloot` file in the `landsmith/loot` folder. Send it to a friend, and they can drop it on the painter.
+**Save** keeps the table for your other worlds. It becomes a `.landloot` file in the `landsmith/loot` folder. Send that to a friend, and they only have to drop it on the painter.
 
 ## Good to know
 
-- **Already playing?** You can change it with [J](Painting-While-Playing). It counts for every chest nobody has opened yet.
-- **Chests in your own buildings** that already have something in them keep that. So do dispensers.
-- **What can't go in a table:** potions, tipped arrows, filled maps and written books. A copy of a game table leaves those out and tells you.
+- It isn't too late to change the loot when you're already playing. Press [J](Painting-While-Playing). It counts for every chest nobody has opened yet.
+- Chests in your own buildings that already have something in them keep that, and so do dispensers.
+- Potions, tipped arrows, filled maps and written books can't go in a table. If you copy a game table that has them, they're left out and the painter tells you.
 - The world gets your loot as a normal data pack, so it still works if you take the mod out.

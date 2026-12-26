@@ -1,4 +1,4 @@
-Whatever your other mods add shows up in the painter by itself. You don't have to set anything up.
+If your other mods add biomes, blocks, structures or anything else in this list, you'll find it in the painter. You don't have to set anything up for that.
 
 | From your mods | Where you find it |
 |---|---|
@@ -11,18 +11,18 @@ Whatever your other mods add shows up in the painter by itself. You don't have t
 | Items and loot tables | [Chest loot](Chest-Loot) |
 | Fluids | the **Ground blocks** layer. Paint one over water and it takes the water's place |
 
-Want only the things from one mod? Type `@` and its name in a search box, like `@terralith`.
+To see only the things from one mod, type `@` and its name in a search box, like `@terralith`.
 
 ## Terrain mods
 
-With a terrain mod like Terralith or Tectonic, your painting decides the painted parts and that mod does the rest.
+A terrain mod like Terralith or Tectonic is fine next to Landsmith. Your painting decides what happens in the painted parts, and that mod does the rest.
 
 ## Taking a mod out later
 
-If you remove a mod whose blocks or biomes you painted with, new land uses the closest thing of the game in its place. Structures from that mod are left out. The top of the painter tells you which mod is missing. Put it back and the painting is as you made it.
+If you remove a mod after painting with its blocks or biomes, new land uses the closest thing from the game instead. Structures from that mod are left out. The top of the painter tells you which mod is missing, and if you put it back, your painting is just as you made it.
 
-The same happens when you load a painting from a friend who has other mods.
+It's the same when you load a painting from a friend who has other mods than you.
 
 ## Which mods are tested?
 
-48 mods so far. [Tested mods](Tested-Mods) lists them all with links and versions, what was tested with each, and which ones don't go together.
+There are 48 so far. On the [Tested mods](Tested-Mods) page you'll find them all, with links and versions, what was tested with each one, and which ones don't go together.

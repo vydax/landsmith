@@ -1,4 +1,4 @@
-A volcano, a canyon or a whole island of your own, in one click. Press **M**.
+A stamp puts down a whole volcano or canyon in one click, or a piece of land that you made yourself. Press **M**.
 
 ![The Stamp panel](images/tool_stamp.png)
 
@@ -10,7 +10,7 @@ A volcano, a canyon or a whole island of your own, in one click. Press **M**.
 | ![A canyon](images/land_stamp_canyon.jpg)<br>**Canyon**, after the Grand Canyon | ![A fjord](images/land_stamp_fjord.jpg)<br>**Fjord**, after Geirangerfjord |
 | ![A volcano](images/land_stamp_volcano.jpg)<br>**Volcano**, after Mount Fuji | |
 
-The volcano has a crater at the top. Paint [lava](Water-and-Lava#lava-in-a-crater) in it if you want it awake.
+The volcano has a crater at the top. If you want it awake, paint some [lava](Water-and-Lava#lava-in-a-crater) in there.
 
 | Setting | What it does |
 |---|---|
@@ -20,7 +20,7 @@ The volcano has a crater at the top. Paint [lava](Water-and-Lava#lava-in-a-crate
 | **Biome** | also paints the biome that belongs to it, or keeps yours |
 | **New shape** | another version. Every click on the map also gives a new one |
 
-Put the mouth of a fjord on the sea, so the water runs in.
+A fjord needs its mouth at the sea, otherwise the water can't run in.
 
 ## Your own stamps
 
@@ -35,4 +35,4 @@ Put the mouth of a fjord on the sea, so the water runs in.
 | **Heights** | **Exact** puts it at the height it had. **On ground** sets it on the land where you put it |
 | **Edge blend** | eases its heights into the land around it |
 
-Stamps are `.landstamp` files. Send one to a friend and they can drop it on the painter.
+Your stamps are `.landstamp` files. If you send one to a friend, they can drop it on the painter.

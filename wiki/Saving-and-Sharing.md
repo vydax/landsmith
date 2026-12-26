@@ -1,4 +1,4 @@
-Your painting is saved inside the world by itself. You only need this page to use it in another world, or to give it to someone.
+Your painting is kept inside your world, so you don't have to save it yourself. You only need this page if you want to use it in another world or give it to someone.
 
 ## Which one do I need?
 
@@ -16,19 +16,19 @@ Your painting is saved inside the world by itself. You only need this page to us
 
 Press **Saves** at the top, type a name and press **Save**. To get it back, in any world, click it and press **Load**. **Folder** opens the folder with the files.
 
-A save is a `.landpaint` file. To use one from a friend, drag it onto the painter.
+A save is a `.landpaint` file. If a friend sent you one, drag it onto the painter.
 
 ## Share code
 
-Your whole painting as text, starting with `LAND1-`. You find it under **Templates**: **Copy share code**, and **Load code** on the other side.
+A share code is your whole painting as text, and it starts with `LAND1-`. You make one under **Templates** with **Copy share code**, and the other person presses **Load code** there.
 
-These codes are long, often too long for chat. Paste it in a text file and send that. The other person can drop the text file on the painter.
+These codes get long, often too long for chat. Put yours in a text file and send that instead. The other person can drop the text file on the painter.
 
 ## Template code
 
-If you only used a template and its sliders, press **Copy template code**. That's one short line, starting with `LANDT-`, and it fits in chat. Whoever loads it gets the same world.
+If you only used a template and moved its sliders, press **Copy template code**. That gives you one short line that starts with `LANDT-`, and it does fit in chat. Whoever loads it gets the same world.
 
-It doesn't include anything you painted afterwards.
+Anything you painted after building the template isn't in there.
 
 ## Things you can drop on the painter
 
@@ -43,4 +43,4 @@ It doesn't include anything you painted afterwards.
 | `.nbt`, `.schem`, `.schematic`, `.litematic` | a [building](Buildings) |
 | `.txt` | a text file with a share code or template code |
 
-If a painting uses blocks or biomes from a mod you don't have, the closest ones of the game take their place, and the painter tells you which mod is missing.
+If a painting uses blocks or biomes from a mod you don't have, you get the closest ones from the game instead, and the painter tells you which mod is missing.

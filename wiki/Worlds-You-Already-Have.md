@@ -1,4 +1,4 @@
-You can paint a world that was made without Landsmith, also one you've played in for years. Nothing in it changes until you paint something and apply it. Land you've explored stays as it is, unless you choose to rebuild it.
+You can also paint a world that was made without Landsmith, even one you've been playing in for years. Nothing in it changes until you paint something and apply it. The land you've explored stays as it is, unless you choose to rebuild it.
 
 ![The same place in a world made without Landsmith, before and after: a mountain with cherry trees and a lake were painted, the house stayed](images/wild_compare.jpg)
 
@@ -6,28 +6,28 @@ You can paint a world that was made without Landsmith, also one you've played in
 
 ## Start
 
-1. Open the world and press **J**. A warning comes first.
+1. Open the world and press **J**. You get a warning first.
 
    ![The warning in a world made without Landsmith](images/wild_warning.png)
 
-2. Choose the **Canvas** with **<** and **>**: how much of the world you can paint, around X 0, Z 0. Below it you see how much of your explored land it covers. A bigger canvas means coarser paint.
-3. Click **Back up and continue**. The world closes, Minecraft packs all of it into its `backups` folder, and the world opens again. With a big world that takes a while. The painter follows by itself.
+2. Choose the **Canvas** with **<** and **>**. That's how much of the world you can paint, around X 0, Z 0, and below it you see how much of your explored land it covers. If you make it bigger, your brush gets coarser.
+3. Click **Back up and continue**. The world closes, Minecraft packs all of it into its `backups` folder, and the world opens again. If it's a big world this can take a while. After that the painter opens.
 
-This closing and opening happens only once per world. Rather not have a backup? Click **Continue without a backup** twice.
+It only has to close and open like this once per world. If you really don't want a backup, click **Continue without a backup** twice.
 
 ## Paint
 
-The canvas is empty, so you see your own world from above.
+You start with an empty canvas, so you see your own world from above.
 
 ![Explored land on the canvas](images/wild_canvas.png)
 
-**Raise**, **Lower**, **Flatten** and **Smooth** start from the ground that's already there. The rest works like in any other world.
+**Raise**, **Lower**, **Flatten** and **Smooth** start from the ground that's already there. Everything else works like it does in any other world.
 
-When you press **Apply**, land nobody has visited follows the painting. For explored land you choose: keep it, or rebuild it. That's explained in [Painting while playing](Painting-While-Playing#explored-land), and you can undo your last five changes there.
+When you press **Apply**, land nobody has visited follows the painting. For the land you've explored, you choose to keep it or rebuild it. How that works is in [Painting while playing](Painting-While-Playing#explored-land), and so is how to undo your last five changes.
 
 ![The plan before anything is rebuilt](images/wild_plan.png)
 
-Where your paint ends, the new land slopes over into the ground around it, and down to buildings that stay.
+At the edge of your paint, the new land slopes over into the ground around it, and down to any buildings that stay.
 
 ## On a server
 
@@ -37,6 +37,6 @@ Where your paint ends, the new land slopes over into the ground around it, and d
 
 ## Good to know
 
-- **Old worlds:** land from before Minecraft 1.18, or from a terrain mod you took out, has another shape than the game makes now. If you rebuild it, it keeps its old heights. The caves, trees and biomes in it are new.
-- **It won't open?** Superflat and debug worlds can't be painted, and neither can other worlds without normal land. The screen tells you why.
-- **Leave builds alone** protects what you built, but it can't recognise a build that's made only of dirt or plain logs. Check the plan before you press **Rebuild**.
+- Some land has another shape than the game would make now, because it's from before Minecraft 1.18 or from a terrain mod you took out. If you rebuild it, it keeps its old heights, but the caves, trees and biomes in it are new.
+- You can't paint superflat and debug worlds, or other worlds without normal land. The screen tells you why it won't open.
+- **Leave builds alone** protects what you built, but it can't recognise a build that's made only of dirt or plain logs. So check the plan before you press **Rebuild**.

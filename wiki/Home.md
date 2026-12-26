@@ -1,10 +1,10 @@
 ![Landsmith: paint your world, then play in it](images/banner.png)
 
-Landsmith lets you paint a Minecraft world before it exists. You draw the coast, the mountains, the rivers and the villages on a map, press create, and the game generates that world for real.
+With Landsmith you paint your Minecraft world before you play in it. You draw the coast, the mountains, a river and maybe a village on a map, you press create, and the game builds it.
 
-This wiki explains every part of it. New here? Read [Installing](Installing) and then [Your first world](Your-First-World). That takes about ten minutes. After that, use the list below or the menu on the right to find what you need.
+These pages explain how everything works. If you've just found the mod, start with [Installing](Installing) and then make [your first world](Your-First-World), which takes about ten minutes. After that, come back here whenever you're wondering how to do something. Most of the answers are in the list below.
 
-> Landsmith is a beta for Fabric 26.3. The pages describe the newest build. Is something here wrong or unclear? Tell me on the [Discord](https://discord.gg/qUDbJBMBjj).
+> Landsmith is still a beta, for Fabric 26.3, and these pages are about the newest build. If you spot a mistake or something doesn't make sense, please tell me on the [Discord](https://discord.gg/qUDbJBMBjj).
 
 ## How do I...
 
@@ -61,4 +61,4 @@ This wiki explains every part of it. New here? Read [Installing](Installing) and
 - [...see which mods are tested with it?](Tested-Mods)
 - [...change the keys?](Keys)
 
-Not in this list? Look in the [questions and problems](FAQ) page, or open **Pages** on the right and type a word.
+If your question isn't here, try the [questions and problems](FAQ) page. Or open **Pages** on the right and type a word there.

@@ -1,19 +1,27 @@
 # Landsmith in your browser
 
-Paint Minecraft worlds without Minecraft, then load them in the Landsmith mod for Fabric 26.3.
+Paint a Minecraft world in your browser, without needing Minecraft for it, and load it into the Landsmith mod for Fabric 26.3 when you want to play in it.
 
-- **Land:** height, erosion, water, lava, rivers, coasts, cliffs, arches, void, and caves and tunnels you carve in 3D
-- **Looks:** biomes, your own biomes, climate, ground blocks, trees and snow
-- **Places:** roads, villages, regions with their own rules, single buildings or a whole map full of scattered structures
-- **Details:** ores, caves, chest loot and the dragon fight
-- **Everywhere:** the Overworld, the Nether, the End and floating islands, with 25 templates and a 3D preview
+**Paint here:** https://vydax.github.io/landsmith/
 
+If you'd rather work offline, download [landsmith.html](landsmith.html) and open it in your browser. It's one file, and there's nothing to install.
 
-- **How everything works:** [the wiki](https://github.com/vydax/landsmith/wiki)
-- **Online:** https://vydax.github.io/landsmith/
-- **Download:** [landsmith.html](landsmith.html): one file, open it in your browser. No install or internet needed.
+## What you can paint
 
-Needs a recent browser: Chrome or Edge 119+, Firefox 120+, Safari 18.2+. Your paintings, saves and stamps stay in the
-browser; use Save file (.landpaint) or a share code to move them to the game or another computer.
+You start with the land: how high it is, where the water and the lava are, rivers, coasts, cliffs and stone arches. There's erosion to make your mountains look real, void if you want nothing at all, and you can carve caves and tunnels in 3D.
 
-This repository holds only the built page and the pages of the wiki (in `wiki`; they are copied to the wiki by themselves). © vydax, all rights reserved.
+After that you choose how it looks, with biomes (your own too), a climate, ground blocks, trees and snow. Then come the roads, the villages, regions with their own rules, and buildings that you place one by one or scatter over the whole map. You also decide how many ores and caves there are, what's in the chests and what the dragon fight looks like.
+
+All of this works in the Overworld, and there are maps for the Nether, the End and floating islands as well. If you don't want to start from nothing, there are 25 templates, and with the 3D preview you can see how it's coming along.
+
+The [wiki](https://github.com/vydax/landsmith/wiki) explains how everything works, with pictures.
+
+## Good to know
+
+You need a recent browser: Chrome or Edge 119+, Firefox 120+ or Safari 18.2+.
+
+Your paintings, saves and stamps stay in that browser. To move them to the game or to another computer, use Save file (`.landpaint`) or a share code.
+
+This repository only has the built page and the pages of the wiki in it. The wiki pages are in the `wiki` folder and get copied to the wiki after every change.
+
+© vydax, all rights reserved.

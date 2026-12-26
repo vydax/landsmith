@@ -1,4 +1,4 @@
-What the edge between land and water looks like. There are five kinds:
+This is about the edge between land and water. There are five kinds of coast:
 
 ![Tall cliffs, low cliffs, stony shore, gravel beach and sand beach along one coast](images/land_coasts.jpg)
 
@@ -14,12 +14,12 @@ What the edge between land and water looks like. There are five kinds:
 
 ## Use it
 
-Click **Coast type**, pick a kind and paint along the waterline. The kind shapes the land behind it and the seabed in front. Where two kinds meet they blend into each other.
+Click **Coast type**, pick a kind and paint along the waterline. It changes the land behind it and the seabed in front of it, and where two kinds meet they blend into each other.
 
 ![The Coast type panel](images/layer_coast.png)
 
-**Auto shores** does the whole map at once. Every coast you haven't painted gets a kind that suits its land: sandy where it's low, stony where it's cold, cliffs where it's high. You can paint over any stretch afterwards.
+If you don't feel like painting all of that, press **Auto shores**. Every coast you haven't painted then gets a kind that suits the land there: sand where it's low, stones where it's cold and cliffs where it's high. After that, just paint over the parts you don't like.
 
-Lakes on [sky islands](Sky-Islands#lakes-and-waterfalls) have a **Coast type** of their own, in the list under Sky islands.
+The lakes on [sky islands](Sky-Islands#lakes-and-waterfalls) have their own **Coast type**, in the list under Sky islands.
 
-Coasts follow painted seas and lakes, not rivers. If nothing happens, check that there is painted [water](Water-and-Lava) next to painted land.
+Coasts only work along painted seas and lakes, so you can't use them on a river. If you paint and nothing happens, check that there's painted [water](Water-and-Lava) next to painted land.

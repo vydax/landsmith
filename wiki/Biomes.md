@@ -1,12 +1,12 @@
 ![The Biomes panel](images/layer_biomes.png)
 
-Pick a biome in the list and paint. Type in the search box to find one. Biomes from your other mods are in there too, with the name of the mod.
+Pick a biome in the list and paint with it. The list is long, so there's a search box above it. Biomes from your other mods are in there as well, with the name of the mod.
 
-The biome decides the trees, flowers, animals, grass colour and weather. It doesn't change the height: a plains biome on a mountain is a grassy mountain. If you want the land to fit the biome, press **Heights from biomes**. That gives every spot without a painted height one that suits it.
+The biome decides which trees, flowers and animals you get, the colour of the grass and the weather. It doesn't change the height, so plains on a mountain just give you a grassy mountain. If you want the land to fit the biome, press **Heights from biomes**. Every spot without a painted height then gets one that suits it.
 
 ## Let Auto do it
 
-**Auto** is the first one in the list. It picks biomes by height and slope: beach at the water, meadows and forest above it, snowy peaks at the top. Paint it, or fill the map with it.
+**Auto** is the first one in the list. It picks biomes by height and slope, so you get beaches at the water, meadows and forest above that, and snow on the peaks. You can paint with it, or fill the whole map with it.
 
 | Setting | What it does |
 |---|---|
@@ -14,11 +14,11 @@ The biome decides the trees, flowers, animals, grass colour and weather. It does
 | **Snow from Y** | the height where the snow begins |
 | **Mods' biomes** | how much of the land goes to biomes from your other mods |
 
-Want it cold in the north and hot in the south? That's [Climate](Climate).
+For a map that's cold in the north and hot in the south, you need [Climate](Climate).
 
 ## Edges
 
-How two biomes meet:
+This is how two biomes meet:
 
 | Edge | Looks like |
 |---|---|
@@ -29,7 +29,7 @@ How two biomes meet:
 
 ## More
 
-- [Make your own biome](Custom-Biomes): **+ New** in the panel.
-- Other trees, more trees or snow without changing the biome: [Ground, trees and snow](Ground-Trees-and-Snow).
-- A different biome in the caves: [Cave biomes](Caves-and-Ores#cave-biomes).
-- Rivers get the right river biome by themselves.
+- [Make your own biome](Custom-Biomes) with **+ New** in the panel.
+- If you only want other trees, more trees or some snow, you don't need another biome. See [Ground, trees and snow](Ground-Trees-and-Snow).
+- The caves can have a different biome than the land on top. See [Cave biomes](Caves-and-Ores#cave-biomes).
+- You don't have to paint biomes along a river, it gets the right one.

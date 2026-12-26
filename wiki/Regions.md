@@ -1,4 +1,4 @@
-Draw an area and give it a name. The name pops up on screen when a player walks in. Great for adventure maps and kingdoms.
+With a region you draw an area and give it a name, and that name pops up on screen when a player walks in. It's nice for adventure maps, or if you're building kingdoms with your friends.
 
 ![The name of a region on screen](images/region_ingame.jpg)
 
@@ -6,8 +6,8 @@ Draw an area and give it a name. The name pops up on screen when a player walks 
 
 1. Click **Regions**.
 2. Drag around an area.
-3. Type its name. You can add a **second line**, which shows smaller under it.
-4. Pick a colour, for the map and for the name in the game.
+3. Type its name. You can add a **second line** that shows up smaller under it.
+4. Pick a colour. It's used on the map and for the name in the game.
 
 ![The Regions panel](images/layer_regions.png)
 
@@ -18,13 +18,13 @@ Draw an area and give it a name. The name pops up on screen when a player walks 
 | Brush or Fill | paint more of it |
 | Click it | change it |
 
-Two regions with the same name count as one place. When you leave you see "Leaving ..." above the hotbar. A region doesn't change the land itself.
+If two regions have the same name, they count as one place. When you walk out you see "Leaving ..." above the hotbar. The region itself doesn't change anything about the land.
 
 You can also select an area with the [Select tool](Select-and-Copy) and press **Make a region**.
 
 ## Rules: what is different here
 
-Press **Rules...** to make a region behave differently from the rest of the world.
+A region can also behave differently from the rest of the world. Press **Rules...** to set that up.
 
 ![The rules of a region](images/region_rules.png)
 
@@ -37,10 +37,8 @@ Press **Rules...** to make a region behave differently from the rest of the worl
 
 **Use for all regions** copies the rules to every region.
 
-Mob rules work at once. Structures and ores only change in land that is made from then on. "Also here" still needs a spot where that mob can stand, like grass, darkness or water.
+Rules for mobs work right away. Structures and ores only change in land that's made from then on. And if you set a mob to "Also here", it still needs a spot where it can stand, like grass, darkness or water.
 
 ### Ideas
 
-- **A safe valley:** monsters at 0%.
-- **A haunted forest:** monsters at 300%, and phantoms on Often.
-- **A diamond hill:** diamonds at 400%, everything else at 0%.
+Set monsters to 0% and you have a safe valley to live in. Or do the opposite and make a haunted forest with monsters at 300% and phantoms on Often. Or hide a diamond hill somewhere, with diamonds at 400% and everything else at 0%.

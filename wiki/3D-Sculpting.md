@@ -1,15 +1,17 @@
-A map can only say how high the land is. For a cave, a tunnel or a rock that hangs over, you need the third dimension. Here you carve and build right on the 3D model, and the world gets exactly the shapes you see.
+A map can only tell the game how high the land is. That's fine for hills, but it doesn't work for a cave, a tunnel or a rock that hangs over. For those you go into the 3D view and carve or build right on the land, and what you see there is what you get in the world.
 
 ![Sculpting in the 3D view](images/sculpt.png)
 
 ## Start
 
-Click **3D sculpting** in the list and click the map where you want to work. Or press **Sculpt** in the [3D preview](3D-Preview).
+Click **3D sculpting** in the list, then click the map where you want to work. If you're already in the [3D preview](3D-Preview), press **Sculpt**.
 
-- **Left button** sculpts
-- **Right-drag** turns the view
-- **Middle-drag** or **WASD** moves it
-- **Wheel** zooms
+| Do this | To |
+|---|---|
+| Left button | sculpt |
+| Right-drag | turn the view |
+| Middle-drag, or WASD | move it |
+| Wheel | zoom |
 
 ## Carve or build
 
@@ -18,11 +20,11 @@ Click **3D sculpting** in the list and click the map where you want to work. Or 
 | **Carve** takes rock away | caves, hollows, notches | **Tunnel**: click one end, then the other |
 | **Build** adds rock | hills, pillars, overhangs, floating rocks | **Bridge**: click one side of the gap, then the other |
 
-**Erase** takes a shape away again with one click. **Shapes** draws circles round everything you've sculpted, so you can find caves below the ground too.
+**Erase** takes a shape away again with one click. If you can't remember where you left that cave, press **Shapes**. It draws circles around everything you've sculpted, below the ground too.
 
 ## Eight brushes
 
-Under those buttons you pick the shape of the brush. It works for **Brush** and for **Tunnel**. A bridge has a shape of its own.
+Under those buttons you pick the shape of the brush. It's used for **Brush** and for **Tunnel**, but a bridge has a shape of its own.
 
 ![Shapes built and carved in the game](images/sculpt_shapes.jpg)
 
@@ -39,11 +41,11 @@ Under those buttons you pick the shape of the brush. It works for **Brush** and 
 | **Cube** | a pit or room with straight walls | blocks, walls and platforms | a square corridor |
 | **Diamond** | a hollow with eight flat sides | a crystal with eight flat sides | slanted walls |
 
-Want the exact shape? Put **Rough** at 0%.
+These only come out exactly like that with **Rough** at 0%.
 
 ## On the flat map
 
-Everything you sculpt shows on the map as well, in every layer. In the **3D sculpting** layer, what you built has a green edge and what you carved an orange one. Two dotted lines are a tunnel that runs under the ground. That way you don't paint a village on top of your own cave.
+Everything you sculpt also shows on the normal map, in every layer, so you won't paint a village on top of your own cave. When you have the **3D sculpting** layer open, the things you built have a green edge and the things you carved have an orange one. Two dotted lines are a tunnel that runs under the ground.
 
 ![Sculpted shapes on the flat map](images/sculpt_map.png)
 
@@ -62,12 +64,14 @@ Everything you sculpt shows on the map as well, in every layer. In the **3D scul
 
 ## Three things to try
 
-- **A sea cave:** Carve with Brush at the foot of a cliff, a little below the water, with **Let the sea in** on.
-- **A secret passage:** Carve with Tunnel from one side of a mountain to the other, Bends at 50% and **Flat floor** on.
-- **A natural arch:** Build with Bridge from one canyon wall to the other.
+For a sea cave, carve with Brush at the foot of a cliff, a little below the water, with **Let the sea in** on.
+
+For a secret passage, carve with Tunnel from one side of a mountain to the other. Put Bends at 50% and turn **Flat floor** on.
+
+For a natural arch, build with Bridge from one canyon wall to the other.
 
 | A natural rock arch | A tunnel through a mountain |
 |---|---|
 | ![A rock arch in the game](images/sculpt_ingame.jpg) | ![A tunnel in the game](images/sculpt_tunnel.jpg) |
 
-3D sculpting works in single player and in the [browser version](Browser-Version). You can have up to 5000 shapes in one painting.
+3D sculpting works in single player and in the [browser version](Browser-Version). You can have up to 5000 shapes in one painting, so go ahead and dig.

@@ -1,6 +1,6 @@
 ## Paint only where it should go
 
-Press **J** in the painter. Limits tell your brush where it may paint.
+Press **J** in the painter to tell your brush where it may paint and where it has to stay away.
 
 ![The paint limits](images/limits.png)
 
@@ -13,17 +13,17 @@ Press **J** in the painter. Limits tell your brush where it may paint.
 | **Selection** | only inside it, or everywhere except it |
 | **Feather** | fades the height and slope limits, so there's no hard line |
 
-Brush doing nothing? There's probably a limit on. Press **Clear limits**.
+If your brush does nothing, there's probably still a limit on. Press **Clear limits**.
 
 ### Example: snow on the mountain tops
 
 1. Open **Snow & ice** and pick **Frost**.
 2. Press **J** and set the height from Y 130 up, with a feather of 10.
-3. Brush over the whole mountain range. Only the tops turn white.
+3. Brush over the whole mountain range. You don't have to be careful, because only the tops turn white.
 
 ## Symmetry
 
-Press **Y**, and press it again for the next kind. Everything you paint also lands at its mirror image. Good for PvP maps and formal gardens.
+Press **Y** to turn it on, and press it again for the next kind. Everything you paint then also shows up at its mirror image, which is handy for a fair PvP map or a formal garden.
 
 | | |
 |---|---|

@@ -1,8 +1,8 @@
-These 48 mods were run together with Landsmith, on Minecraft 26.3 with Fabric. All of them passed on the code of the first beta, on 26 December 2026. The links go to Modrinth.
+I can't promise that Landsmith works with every mod out there, but these 48 were run together with it, on Minecraft 26.3 with Fabric. All of them passed on the code of the first beta, on 26 December 2026. The links go to Modrinth.
 
 ## What you can expect
 
-**World: yes** means the mod was installed while the game made a world from a painting, and 49 checks of that land passed. A few of them:
+If it says **yes** under **World**, the mod was installed while the game made a world from a painting, and that land passed 49 checks. These are some of them:
 
 - Hills, lakes and the sea have the height that was painted, and the painted biome grows there.
 - Rivers have water all the way, never flow uphill and reach the sea.
@@ -10,11 +10,11 @@ These 48 mods were run together with Landsmith, on Minecraft 26.3 with Fabric. A
 - A village stands where it was placed, and an island floats in the sky.
 - Caverns, chasms, lava, snow, trees and custom biomes are where they were painted.
 
-These worlds were Overworld only and of the default world type, unless the last column says more.
+Unless the last column says more, these worlds were only the Overworld, with the default world type.
 
-**In the lists: yes** means the painter offers the mod's own things in its [lists](Other-Mods), so you can paint or place them. If it says "trees", then trees are what it offers. Not every one of those things was painted. Empty means the mod has nothing in the lists, or it wasn't checked.
+If it says **yes** under **In the lists**, you'll find the mod's own things in the [lists of the painter](Other-Mods), so you can paint or place them. If it only says "trees", then you get its trees. Not every one of those things was painted in a test. When it's empty, the mod has nothing in the lists, or it wasn't checked.
 
-**What it doesn't mean:** nobody has played for weeks with each of these mods, and other versions can behave differently. Your mix of mods is probably a new one, so [make a backup](Worlds-You-Already-Have) of a world you care about.
+Please don't read this as a guarantee. Nobody has played for weeks with each of these mods, and another version of a mod can behave differently. Your own mix of mods is probably a new one too, so [make a backup](Worlds-You-Already-Have) of any world you care about.
 
 ## The mods
 
@@ -93,7 +93,7 @@ These worlds were Overworld only and of the default world type, unless the last 
 
 ## Which mods ran at the same time
 
-Many mods were tested in a group, all installed at once:
+A lot of these were tested in a group, with all of them installed at once:
 
 - Biomes O' Plenty, Ecologics, Promenade, Tech Reborn, Terrestria and Wilder Wild
 - Better Archeology, ChoiceTheorem's Overhauled Village, Dungeons and Taverns, Explorify, Friends and Foes, Repurposed Structures, Structory, Structory: Towers, The Graveyard, Tidal Towns, Towns and Towers, and Villages and Pillages
@@ -108,15 +108,15 @@ The others ran alone. The lists of the painter were also checked with 22 mods in
 
 ## Mods that don't go together
 
-These pairs stop the game while it starts. That's between those mods, not because of Landsmith:
+With these pairs the game stops while it's starting. That's a problem between those mods, and Landsmith isn't the cause:
 
 - **Wilder Wild** with **Better End**, **Better Nether** or **Create Fly**
 - **Tectonic** with **Terralith**
 
 ## Not on Fabric 26.3 yet
 
-These had no version for Fabric 26.3 on Modrinth on 26 December 2026, so they couldn't be tested: the original Create, YUNG's mods, Macaw's Roads, Supplementaries, Modern Industrialization, Traverse, Regions Unexplored, Nature's Spirit, Biomes We've Gone, Noisium and ReTerraForged.
+Some mods couldn't be tested, because there was no version for Fabric 26.3 on Modrinth on 26 December 2026. Those are the original Create, YUNG's mods, Macaw's Roads, Supplementaries, Modern Industrialization, Traverse, Regions Unexplored, Nature's Spirit, Biomes We've Gone, Noisium and ReTerraForged.
 
 ## Is your mod not here?
 
-That doesn't mean it won't work, only that it hasn't been tried. Tell me on the [Discord](https://discord.gg/qUDbJBMBjj) how it went, with the version you used.
+It may work just fine, but nobody has tried it yet. If you do, tell me on the [Discord](https://discord.gg/qUDbJBMBjj) how it went and which version you used.

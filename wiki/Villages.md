@@ -1,4 +1,4 @@
-Click the map and a village gets built there. There are two kinds.
+Click the map, and a village gets built there. There are two kinds:
 
 | | |
 |---|---|
@@ -9,13 +9,13 @@ Click the map and a village gets built there. There are two kinds.
 
 ![The Villages panel](images/layer_villages.png)
 
-Click **Villages**, pick one and click a flat piece of land. It gets a name by itself. Drag it to move it, click it to change it, and use the eraser to remove it.
+Click **Villages**, pick one and click a flat piece of land. It gets a random name. Drag it to move it, click it to change it, and use the eraser to remove it.
 
-A game village needs flat, dry ground. On a sky island it needs about 200 blocks of room.
+A village from the game needs flat, dry ground. On a sky island it also needs about 200 blocks of room.
 
 ## Design your own
 
-Choose **Own**. The map shows every house and street before the world is made.
+Choose **Own**, and the map shows you every house and street before the world is even made.
 
 ![A village of your own on the map](images/villages_own.png)
 
@@ -29,31 +29,33 @@ Choose **Own**. The map shows every house and street before the world is made.
 
 ### Choose the houses
 
-Press **Edit houses**. You can use any house of the game, of a mod, or from your own files.
+Press **Edit houses**. Houses from the game, from mods and from your own files are all fine.
 
 ![The house list of the village maker](images/village_houses.png)
 
-- **How often:** a house at 10 comes ten times as often as one at 1.
-- **At least** and **At most:** one town hall, two smithies.
-- **Height** and **Turn:** how deep it stands in the ground, and which side faces the street. The picture shows the front on the left.
-- **As the middle:** put one building on a square in the centre. Or leave it an open square.
+| Setting | What it does |
+|---|---|
+| **How often** | a house at 10 comes ten times as often as one at 1 |
+| **At least** and **At most** | for when you want one town hall and two smithies |
+| **Height** and **Turn** | how deep it stands in the ground, and which side faces the street. In the picture the front is on the left |
+| **As the middle** | puts one building on a square in the centre. Or leave the square open |
 
 ### Streets, wall and people
 
 ![The layout page of the village maker](images/village_layout.png)
 
-The streets use a [road style](Roads#styles), with lamps and trees if you like. The wall can be a palisade, a stone wall or a fence, with gates where roads come in. **Villagers** is a share of the beds: at 0% nobody lives there and it gets dark, with cobwebs. You can have an iron golem stand guard.
+For the streets you pick a [road style](Roads#styles), with lamps and trees if you like. Around the village you can have a palisade, a stone wall or a fence, with gates where the roads come in.
 
-**Save** keeps the type for other worlds, as a `.landvillage` file that you can share. Your own buildings are inside it.
+**Villagers** is how many of the beds are taken. At 0% nobody lives there, and you get a dark village full of cobwebs. If you want someone to stand guard, add an iron golem.
+
+**Save** keeps this kind of village for your other worlds, as a `.landvillage` file to share if you like. If you used your own buildings, they're inside it.
 
 ![A walled village in the game](images/village_ingame.jpg)
 
 ## Change every single house
 
-**Take apart** turns a village of your own into separate buildings and roads. You can then move, turn and swap each one. It stops being a village at that point, so it has no wall or villagers of its own any more.
+**Take apart** turns a village of your own into separate buildings and roads, so you can move, turn and swap each house. It isn't a village any more after that, which also means it has no wall or villagers of its own.
 
 ## See also
 
-- [Roads](Roads): connect all villages with one button.
-- [Names & signs](Names-and-Signs): signposts and the name on screen.
-- [Buildings](Buildings): one house on its own.
+If you have a few villages, [Roads](Roads) can connect them all with one button. Their names and the signposts are on the [Names & signs](Names-and-Signs) page, and if you only want one house somewhere, use [Buildings](Buildings).

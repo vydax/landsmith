@@ -1,4 +1,4 @@
-Press **S**. With a selection you can change a whole area at once, copy it, or make sure your brush stays inside the lines.
+Press **S** to select a part of your map. Then you can change that whole area at once, copy it, or paint in it without going over the edge.
 
 ![The Select panel](images/tool_select.png)
 
@@ -10,15 +10,15 @@ Press **S**. With a selection you can change a whole area at once, copy it, or m
 | **Box** | drag a rectangle |
 | **Oval** | drag an oval |
 
-**Shift** adds to the selection, **Ctrl** takes away, **Esc** clears it. **All** and **Invert** do what they say. With the wand on a height, **Match height** decides how much difference still counts as the same.
+Hold **Shift** to add to the selection or **Ctrl** to take something away, and press **Esc** to clear it. There are also buttons for **All** and **Invert**. If you use the wand on a height, **Match height** decides how much difference still counts as the same.
 
-The wand looks at the layer you have open. To select a forest, open Biomes first.
+The wand looks at the layer you have open, so to select a forest you have to open Biomes first.
 
 ## Change the whole area
 
-In the panel you can set the biome, the ground block, trees, ores, caves and cave size of the entire area. The height goes up or down by 1 or 10. **Fill area** and **Erase area** work on the layer you have open.
+In the panel you can set the biome, the ground block, trees, ores, caves and cave size for the entire area, and move the height up or down by 1 or 10. **Fill area** and **Erase area** work on the layer you have open.
 
-As long as something is selected, your brushes only paint inside it.
+As long as something is selected, your brushes only paint inside it. If your brush suddenly does nothing later on, this is often why.
 
 ## Copy and move
 
@@ -30,4 +30,4 @@ As long as something is selected, your brushes only paint inside it.
 
 **Save stamp** (**Save** in a small window) keeps the piece for all your worlds. See [Stamps](Stamps#your-own-stamps).
 
-**Make a region** gives the area a [name](Regions).
+With **Make a region** you give the area a [name](Regions).

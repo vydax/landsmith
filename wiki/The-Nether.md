@@ -1,4 +1,4 @@
-Click the **Nether** tab above the list, or press **U**. The Nether is a map of its own, with the same steps as the Overworld. If you leave it empty, you get the normal Nether.
+Click the **Nether** tab above the list, or press **U**. The Nether has its own map, and you go through the same steps as in the Overworld. If you don't paint anything there, you get the normal Nether.
 
 ![Painting the Nether](images/nether_biomes.png)
 
@@ -16,16 +16,16 @@ Click the **Nether** tab above the list, or press **U**. The Nether is a map of 
 
 The bedrock on top always stays.
 
-Roads have nine styles of their own here: Soul trail, Fungus track, Blackstone road, Fortress way, Bastion road, Fungus avenue, Crimson boardwalk, Quartz walk and Old ruin road.
+There are nine road styles just for the Nether: Soul trail, Fungus track, Blackstone road, Fortress way, Bastion road, Fungus avenue, Crimson boardwalk, Quartz walk and Old ruin road.
 
 ## Start from a template
 
-There are four: [Fungus forests, Lava isles, Cavern halls and Soul canyons](Templates#the-nether).
+There are four of them: [Fungus forests, Lava isles, Cavern halls and Soul canyons](Templates#the-nether).
 
 ![The Fungus forests template](images/template_fungus_forests.jpg)
 
 ## Good to know
 
-- Fortresses always stay, whatever you choose under [Random structures](Buildings#random-structures). You need blaze rods to get to the End.
-- One block in the Nether is eight in the Overworld. A portal at X 800 in the Overworld comes out at X 100 here, so you need a smaller map.
-- In the 3D preview, **Roof: off** lets you look in from above.
+- Fortresses always stay, whatever you choose under [Random structures](Buildings#random-structures). You need blaze rods to get to the End, after all.
+- One block in the Nether is eight in the Overworld, so a portal at X 800 in the Overworld comes out at X 100 here. That means your Nether map can be a lot smaller.
+- In the 3D preview, press **Roof: off** to look in from above.
