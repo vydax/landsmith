@@ -2669,7 +2669,7 @@ const RELIEF = { minPitch: 0.12, maxPitch: 1.55, yaw: 35 * Math.PI / 180, pitch:
 const PV_MAX_N = 1024, PV_PASSES = [16, 8, 4, 2, 1], PV_TO_BASE = -32768, PV_NONE = -32767, PV_PLANES = 10;
 // PreviewPainter: one ray for up to 6x6 pixels while the view moves, a picture of at most 24 ms then; the sharp one
 // after the view rests 90 ms.
-const PV_COARSEST = 6, PV_MOVING_MS = 24, PV_REST_MS = 90;
+const PV_COARSEST = 6, PV_MOVING_MS = 24, PV_REST_MS = 90, PV_STROKE_MS = 14, PV_RESAMPLE_MS = 1200;
 // Workers that stay for the next preview: sampling ones (the generator's threads) and drawing ones (the picture's).
 const PV_WORKERS = { samplers: [], drawers: [] };
 function pvWorkers(list, count) {
@@ -2786,6 +2786,7 @@ function openPreview(px, py, sculptOn) {
   const restart = (before, keep) => {
     gen++;
     error = null;
+    resampleAt = 0;
     const a = area(), n = pvSamplesFor(a), step = a / n, nn = n * n;
     const planes = new Int32Array(PV_PLANES * nn);
     planes.fill(PV_TO_BASE, 3 * nn, 4 * nn); planes.fill(PV_NONE, 4 * nn, 5 * nn); planes.fill(PV_TO_BASE, 7 * nn, 8 * nn);
@@ -2851,13 +2852,11 @@ function openPreview(px, py, sculptOn) {
   };
   painting.key = Math.random();
   // PreviewScreen: land that moved keeps its old, finer picture until the new samples are about as fine.
-  const handOver = (L, again, live) => {
-    let sp = again ? L.shown : L.spacing;
+  const handOver = (L, again) => {
+    const sp = again ? L.shown : L.spacing;
     if (!again && !(sp < L.shown && (L.shown !== Infinity || !hasPicture || sp <= 2))) return;
     if (again && sp === Infinity) return;
     L.shown = sp;
-    // Every sample when the stroke is done; while it is drawn, as many as keep up with the mouse (PreviewScreen).
-    if (live) while (sp < 8 && L.n * L.n / (sp * sp) * 60 > 45e6) sp *= 2;
     // The scene of every sp-th sample (Relief's every): those samples alone, sp times as far apart.
     const n = L.n, m = Math.ceil(n / sp), nn = n * n, mm = m * m, planes = new Int32Array(PV_PLANES * mm);
     for (let z = 0; z < m; z++)
@@ -2872,34 +2871,120 @@ function openPreview(px, py, sculptOn) {
         d.send({ op: 'pvpainting', cwpm: painting.cwpm.buffer.slice(0), blocks, dim }, r => { if (r.error) { error = r.error; d.key = null; status(); } });
       }
       if (sculpting) d.send({ op: 'pvsculpts', text: E.sculptStrokes() }, () => {});
-      shapesIn++;
       d.send({ op: 'pvscene', planes: planes.buffer, n: m, step: L.step * sp, sea, minY, dim, roof: ui.previewRoof, cx: L.cx, cz: L.cz },
-        r => { shapesIn--; if (r.error) { error = r.error; status(); } if (!shapesIn && shapesAgain) { shapesAgain = false; reshape(); } });
+        r => { if (r.error) { error = r.error; status(); } });
     }
     // The land the sculpting tools pick on: as shown, kept while a stroke is drawn (SculptTools.still).
     last = { planes, m, step: L.step * sp, cx: L.cx, cz: L.cz };
-    if (sculpting && !live) pickScene();
+    if (sculpting) pickScene();
     scene = sc;
     picture.want(false);
   };
-  let last = null, shapesIn = 0, shapesAgain = false;
+  let last = null;
   const pickScene = () => {
     if (!last || E.sculptDrawing()) return;
     E.sculptScene(last.planes, last.m, last.step, sea, minY, 1, dim, ui.previewRoof, last.cx, last.cz);
     camToTools();
   };
-  // The shapes changed: the land shown again with them; while drawing, once the last picture of them is in.
-  const reshape = live => {
-    if (!land || land.shown === Infinity) return;
-    if (shapesIn) { shapesAgain = true; return; }
-    handOver(land, true, live === undefined ? E.sculptDrawing() : live);
+  // The shapes changed (PreviewPainter.build): the drawers make only the columns they change again, and the picture is
+  // drawn again only where it shows them; all of it when there is no sharp picture of this view to draw into.
+  let strokesIn = 0, strokesAgain = false, resampleAt = 0;
+  const reshape = () => {
+    if (!scene) return;
+    if (strokesIn) { strokesAgain = true; return; }
+    if (resampleAt) resampleAt = performance.now() + PV_RESAMPLE_MS; // not while more is being sculpted
+    const text = E.sculptStrokes(), sharp = picture.halt();
+    let part = null;
+    strokesIn = drawers.length;
+    for (const d of drawers) d.send({ op: 'pvstrokes', text }, r => {
+      if (r.error) { error = r.error; status(); }
+      const p = r.result ? new Int32Array(r.result) : null;
+      if (p && p.length === 4) part = part ? [Math.min(part[0], p[0]), Math.min(part[1], p[1]), Math.max(part[2], p[2]), Math.max(part[3], p[3])] : [...p];
+      if (--strokesIn) return;
+      if (sharp && picture.sharp()) picture.part(part); else picture.want(false);
+      if (strokesAgain) { strokesAgain = false; reshape(); }
+    });
+  };
+  // PreviewScreen: a building near what was sculpted moves with its ground; the land is sampled again once the
+  // sculpting has rested 1.2 s, the old land shown until then.
+  const resample = () => {
+    if (!resampleAt || !open()) return;
+    if (performance.now() < resampleAt || E.sculptDrawing() || strokesIn) return void setTimeout(resample, 200);
+    resampleAt = 0;
+    painting.cwpm = E.exportCwpm(); painting.key = Math.random(); restart(null, true);
   };
 
   // ---- picture (PreviewPainter) ----
   const picture = (() => {
     let job = 0, moved = -1e9, nsPerPixel = 60, finished = -1, timer = 0;
+    // The sharp picture of this view (its first pass drawn: sharpJob), kept to draw parts into, and the part of it that
+    // still wants its smoothing passes once the strokes rest; restFirst: pass 0 of it was drawn coarse.
+    let full = null, sharpJob = -1, rest = null, restFirst = false, stroked = -1e9, restTimer = 0, partJob = 0;
     const tmp = document.createElement('canvas');
-    const want = moving => { if (moving) moved = performance.now(); job++; clearTimeout(timer); settled(false); start(); if (sculpting) outlines(); };
+    const want = moving => {
+      if (moving) moved = performance.now();
+      job++; partJob++; rest = null; clearTimeout(timer); clearTimeout(restTimer); settled(false); start();
+      if (sculpting) outlines();
+    };
+    // A stroke: what the full picture still does stops; whether there is a sharp picture of this view to draw parts into.
+    const halt = () => {
+      if (sharpJob !== job || !full || full.width !== cv.width || full.height !== cv.height) return false;
+      if (finished !== job) { rest = [0, 0, full.width, full.height]; restFirst = true; } // its smoothing was not done: all of it again
+      job++; sharpJob = job; clearTimeout(timer); settled(false);
+      return true;
+    };
+    const sharp = () => sharpJob === job && !!full;
+    const bandsOf = h => { const D = drawers.length, rows = Math.max(1, Math.ceil(h / (D * 8))); return { D, rows, bands: Math.ceil(h / rows) }; };
+    // Draws a part of the sharp picture in one pass: each drawer the rows of its own bands, as in start().
+    const drawPart = (p, pass, div, done) => {
+      const my = partJob, W = full.width, { D, rows } = bandsOf(full.height), px = new Uint32Array(full.data.buffer);
+      const pw = p[2] - p[0];
+      let left = 0;
+      const t0 = performance.now();
+      const end = () => { if (--left === 0 && my === partJob) { g.putImageData(full, 0, 0, p[0], p[1], pw, p[3] - p[1]); done((performance.now() - t0) * 1e6 / Math.max(1, pw * (p[3] - p[1]) / (div * div))); } };
+      left++;
+      for (let b = Math.floor(p[1] / rows); b * rows < p[3]; b++) {
+        const y0 = Math.max(p[1], b * rows), y1 = Math.min(p[3], (b + 1) * rows);
+        if (y0 >= y1) continue;
+        left++;
+        drawers[b % D].send({ op: 'pvrender', view: null, x0: p[0], x1: p[2], y0, y1, pass, div }, d => {
+          if (my !== partJob) return;
+          if (d.error) { error = d.error; status(); return; }
+          const out = new Uint32Array(d.result);
+          for (let y = y0; y < y1; y++) px.set(out.subarray((y - y0) * pw, (y - y0 + 1) * pw), y * W + p[0]);
+          end();
+        });
+      }
+      end();
+    };
+    // PreviewPainter.paint: the part a stroke changed, coarser while strokes come faster than it can be drawn; once
+    // they rest, every pass of all that changed.
+    const part = p => {
+      stroked = performance.now();
+      clearTimeout(restTimer);
+      const later = () => { restTimer = setTimeout(smooth, Math.max(0, stroked + PV_REST_MS - performance.now())); };
+      if (!p) return later();
+      let div = 1;
+      while (div < 4 && nsPerPixel * (p[2] - p[0]) * (p[3] - p[1]) / (div * div) > PV_STROKE_MS * 1e6) div++;
+      rest = rest ? [Math.min(rest[0], p[0]), Math.min(rest[1], p[1]), Math.max(rest[2], p[2]), Math.max(rest[3], p[3])] : [...p];
+      restFirst ||= div > 1;
+      drawPart(p, 0, div, ns => { nsPerPixel = nsPerPixel * 0.7 + 0.3 * ns; });
+      later();
+    };
+    const smooth = () => {
+      if (!rest || !open()) { finished = job; maybeSettled(); return; }
+      if (performance.now() - stroked < PV_REST_MS || strokesIn) return void (restTimer = setTimeout(smooth, 30));
+      const r = rest, my = partJob, passes = pvQuality().passes;
+      rest = null;
+      let pass = restFirst ? 0 : 1;
+      restFirst = false;
+      const next = () => {
+        if (my !== partJob) return;
+        if (pass >= passes) { finished = job; maybeSettled(); return; }
+        drawPart(r, pass++, 1, next);
+      };
+      next();
+    };
     const start = () => {
       if (!scene || !open()) return;
       const my = job, sc = scene, W = cv.width, H = cv.height;
@@ -2907,8 +2992,9 @@ function openPreview(px, py, sculptOn) {
       let div = 1;
       while (moving && div < PV_COARSEST && nsPerPixel * W * H / (div * div) > PV_MOVING_MS * 1e6) div++;
       const w = Math.max(1, Math.floor(W / div)), h = Math.max(1, Math.floor(H / div));
-      const view = [w, h, cam.yaw, cam.pitch, cam.zoom, cx + cam.panX - sc.cx, cz + cam.panZ - sc.cz];
+      const view = [w, h, cam.yaw, cam.pitch, cam.zoom, cx + cam.panX - sc.cx, cz + cam.panZ - sc.cz, div === 1];
       const img = new ImageData(w, h), px = new Uint32Array(img.data.buffer);
+      if (div === 1) { full = img; sharpJob = -1; }
       const passes = div > 1 ? 1 : pvQuality().passes, D = drawers.length;
       // Bands of rows: band b always goes to drawer b % D, so every pass averages into that drawer's own rows.
       const rows = Math.max(1, Math.ceil(h / (D * 8))), bands = Math.ceil(h / rows);
@@ -2924,6 +3010,7 @@ function openPreview(px, py, sculptOn) {
         if (!hasPicture) { hasPicture = true; status(); }
       };
       const passFinished = p => {
+        if (p === 0 && div === 1 && job === my) sharpJob = my;
         if (p === 0) nsPerPixel = nsPerPixel * 0.7 + 0.3 * (performance.now() - t0) * 1e6 / (w * h);
         if (p === 0 || p === 2 || p === passes - 1) publish();
         if (p < passes - 1) return;
@@ -2958,11 +3045,12 @@ function openPreview(px, py, sculptOn) {
         work(k);
       }
     };
-    return { want, isFinished: () => finished === job };
+    return { want, halt, sharp, part, isFinished: () => finished === job };
   })();
   const maybeSettled = () => settled(!!land && land.finished && land.shown === 1 && picture.isFinished());
   // For automated checks: all samples made and the sharp picture of this view on the screen.
   const settled = on => { cv.dataset.settled = on ? '1' : '0'; };
+  cv.redrawForTest = () => picture.want(false); // for automated checks: the whole picture again
 
   // ---- size: the picture at the screen's own resolution ----
   const size = () => {
@@ -3026,7 +3114,7 @@ function openPreview(px, py, sculptOn) {
       const [mx, my] = at(e), r = E.sculptPress(mx, my);
       drag = { x: e.clientX, y: e.clientY, sculpt: true };
       if (r.startsWith('!')) say(r.slice(1));
-      else if (r === 'draw') reshape(true);
+      else if (r === 'draw') reshape();
       else if (r === 'done') sculpted();
       tools(); outlines();
       return;
@@ -3040,7 +3128,8 @@ function openPreview(px, py, sculptOn) {
   cv.onpointermove = e => {
     mouse = at(e);
     if (drag && drag.sculpt) {
-      if (E.sculptDrag(mouse[0], mouse[1])) reshape(true);
+      if (E.sculptDrag(mouse[0], mouse[1])) reshape();
+      outlines(); // keeps the ring away from what the stroke made (SculptTools.drawOnLand)
       return;
     }
     if (!drag) { if (sculpting) outlines(); return; }
@@ -3076,8 +3165,9 @@ function openPreview(px, py, sculptOn) {
   // A finished step: the land shown with it, the painter's list too; a building near moves with its ground.
   const sculpted = () => {
     changed = true;
-    if (E.sculptResample()) { painting.cwpm = E.exportCwpm(); painting.key = Math.random(); restart(null, true); return; }
-    reshape(false);
+    E.sculptKept(); // the land picks are made on follows
+    if (E.sculptResample() && !resampleAt) { resampleAt = performance.now() + PV_RESAMPLE_MS; setTimeout(resample, PV_RESAMPLE_MS); }
+    reshape();
   };
   let changed = false;
   const CARVE = '#ffb347', BUILD = '#8fe08a', GONE = '#ff6b5e', OUTLINE = [CARVE, BUILD, GONE, '#ffffff'];
@@ -3096,7 +3186,7 @@ function openPreview(px, py, sculptOn) {
       og.fillStyle = 'rgba(0,0,0,0.565)'; og.fillRect(ix * k, (iy + 1) * k, dotSize, dotSize);
       og.fillStyle = c; og.fillRect(ix * k, iy * k, dotSize, dotSize);
     };
-    let budget = 6000; // dots: a painting full of shapes stays quick to draw; the one about to go and the next one always show
+    let budget = 1500; // dots: a painting may be full of shapes; the one about to go and the next one always show
     for (let i = 0; i < o.length;) {
       const c = OUTLINE[o[i]], n = o[i + 1], hot = o[i] >= 2;
       if (!hot && budget <= 0) { i += 2 + 3 * n; continue; }
@@ -3135,7 +3225,7 @@ function openPreview(px, py, sculptOn) {
     let h = `<div class="two">${tg('Carve', t.carve, 'carve1', 'Take rock away: caves, tunnels, hollows, notches')}${tg('Build', !t.carve, 'carve0', 'Add rock: hills, overhangs, pillars, bridges, islets')}</div>
       <div class="two">${tg('Brush', t.mode === 0, 'mode0', 'Click or drag over the land')}${tg(t.carve ? 'Tunnel' : 'Bridge', t.mode === 1, 'mode1',
         t.carve ? 'Click one end, then the other: a passage right through the land' : 'Click one end, then the other: a natural arch of rock across a gap')}</div>
-      <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Show the outlines of what is sculpted, caves under the ground too')}</div><div class="gap3"></div>`;
+      <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Circles round all that is sculpted, caves under the ground too')}</div><div class="gap3"></div>`;
     if (t.mode !== 2) {
       h += sl('Size ' + t.radius * 2, Math.sqrt((t.radius - t.minR) / (t.maxR - t.minR)), 'radius', 'How wide, in blocks (Shift + mouse wheel)');
       h += sl('Rough ' + t.roughness + '%', t.roughness / 100, 'roughness', '0% is perfectly smooth, 100% as lumpy as natural rock');
@@ -3202,7 +3292,7 @@ function openPreview(px, py, sculptOn) {
   };
   const setSculpting = on => {
     if (on === sculpting) return;
-    if (!on) { if (E.sculptCancel()) reshape(false); E.sculptSet('forget', 0); choosing = null; }
+    if (!on) { if (E.sculptCancel()) reshape(); E.sculptSet('forget', 0); choosing = null; }
     sculpting = on;
     if (on) { E.sculptOpen(); pickScene(); }
     header(); status(); tools(); size(); picture.want(false); outlines();
@@ -3218,7 +3308,7 @@ function openPreview(px, py, sculptOn) {
       if (choosing || t.drawing || t.from) {
         e.preventDefault(); escTaken = true;
         if (choosing) stopChoosing();
-        else if (E.sculptCancel()) { drag = null; reshape(false); }
+        else if (E.sculptCancel()) { drag = null; reshape(); }
         else E.sculptSet('forget', 0);
         tools(); outlines();
         return;

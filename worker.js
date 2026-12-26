@@ -21,6 +21,7 @@ onmessage = async e => {
       return postMessage({ id: d.id, result: null });
     }
     else if (d.op === 'pvsamples') out = E.previewSamples(d.cx, d.cz, d.n, d.step, new Int32Array(d.indexes));
+    else if (d.op === 'pvstrokes') out = E.previewStrokes(d.text);
     else if (d.op === 'pvsculpts') {
       E.previewSculpts(d.text);
       return postMessage({ id: d.id, result: null });
@@ -36,7 +37,7 @@ onmessage = async e => {
     }
     else if (d.op === 'pvrender') {
       if (d.view) E.previewView(...d.view);
-      out = E.previewRender(d.y0, d.y1, d.pass);
+      out = d.x0 === undefined ? E.previewRender(d.y0, d.y1, d.pass) : E.previewRenderPart(d.x0, d.x1, d.y0, d.y1, d.pass, d.div || 1);
     }
     else if (d.op === 'image') {
       out = E.imageRun(new Int8Array(d.cwpm), new Int8Array(d.png), d.name, d.biomes, d.low, d.high, d.size, d.grow,
