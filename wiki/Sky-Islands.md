@@ -19,14 +19,20 @@ A second map that floats above the first one. It has the same steps as the groun
 
 ![The Island lakes panel](images/sky_island_lakes.png)
 
-A lake lies a block below the ground around it, with banks that hold it in. Within 40 blocks of the edge it spills over as a waterfall. A [river](Rivers) that reaches the edge pours off it too. Lava works the same way.
+The land slopes gently down to the water. Want a beach or a cliff there? Click **Coast type** under Sky islands and paint along the shore, or press **Auto shores** to do all the island lakes at once. You get the same five kinds as on the [coasts](Coasts) of the ground.
+
+![Painting a coast type round an island lake](images/sky_coast.png)
+
+![An island lake with a sand beach](images/sky_beach.jpg)
+
+A lake within 40 blocks of the edge spills over as a waterfall. A [river](Rivers) that reaches the edge pours off it too. Lava works the same way.
 
 ## Good to know
 
 - A village needs an island about 200 blocks across. If it would hang over the edge, it isn't built.
-- [Roads](Roads) can bridge the gap between two islands:
+- Draw a [road](Roads) from one island to another and it crosses the gap on a bridge. Plain paths do too: planks for a dirt path, stone for a stone one.
 
-  ![A road bridge between two sky islands](images/sky_bridge.jpg)
+  ![A dirt path crossing from one sky island to another on a plank bridge](images/sky_path_bridge.jpg)
 
 - For ores there is a choice: **By height** keeps each ore at its usual height, so you mostly find coal, iron and copper. **Full mix** gives islands every ore, with diamonds near the underside.
 - Nothing below? Paint [void](Void) on the ground, or use the **Sky islands** template with **Below** at zero.

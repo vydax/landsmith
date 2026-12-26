@@ -18,13 +18,40 @@ Click **3D sculpting** in the list and click the map where you want to work. Or 
 | **Carve** takes rock away | caves, hollows, notches | **Tunnel**: click one end, then the other |
 | **Build** adds rock | hills, pillars, overhangs, floating rocks | **Bridge**: click one side of the gap, then the other |
 
-**Erase** takes a shape away again with one click. **Shapes** shows the outlines of everything you've sculpted, also below the ground.
+**Erase** takes a shape away again with one click. **Shapes** draws circles round everything you've sculpted, so you can find caves below the ground too.
+
+## Eight brushes
+
+Under those buttons you pick the shape of the brush. It works for **Brush** and for **Tunnel**. A bridge has a shape of its own.
+
+![Shapes built and carved in the game](images/sculpt_shapes.jpg)
+
+*Built: a cone, a pyramid, a cube and a cylinder. Carved: a pyramid, a cylinder and a cube.*
+
+| Shape | Carve | Build | Tunnel |
+|---|---|---|---|
+| **Ball** | round hollows and caves | round hills and boulders | a round tunnel |
+| **Dome** | a hall with a flat floor and a round roof | a round hill that stands flat on the ground | a flat floor and a round roof |
+| **Disc** | a shallow, flat bowl | a flat slab: ledges, terraces, plateaus | a low, wide crack |
+| **Cylinder** | a shaft with straight walls | a pillar or a table mountain | a flat floor and a flat roof |
+| **Cone** | a round pit that narrows down | a peak, or a sharp ridge if you drag | narrows to the bottom |
+| **Pyramid** | a square pit that narrows down | a peak with four flat sides | narrows to the bottom |
+| **Cube** | a pit or room with straight walls | blocks, walls and platforms | a square corridor |
+| **Diamond** | a hollow with eight flat sides | a crystal with eight flat sides | slanted walls |
+
+Want the exact shape? Put **Rough** at 0%.
+
+## On the flat map
+
+Everything you sculpt shows on the map as well, in every layer. In the **3D sculpting** layer, what you built has a green edge and what you carved an orange one. Two dotted lines are a tunnel that runs under the ground. That way you don't paint a village on top of your own cave.
+
+![Sculpted shapes on the flat map](images/sculpt_map.png)
 
 ## Settings
 
 | Setting | What it does |
 |---|---|
-| Size | how thick the shape is |
+| Size | how wide the shape is, in blocks |
 | Rough | 0% is perfectly smooth, 100% as lumpy as real rock |
 | Deeper | blocks under the surface: a cave with no way in, or a tunnel far down |
 | Higher | blocks over the surface: rock that floats |

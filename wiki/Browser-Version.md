@@ -20,5 +20,5 @@ Without files: press **Copy** under **Share code** in the browser, then open **T
 - It only knows Minecraft's own biomes, blocks and structures. For the ones from your [mods](Other-Mods) you need the game.
 - Blocks and items are coloured squares instead of pictures, and you see houses only from above.
 - Finding a way for a road, laying out a village or scattering structures can freeze the page for a moment.
-- You can't open a world you're already playing in. That's for the [painter in the game](Painting-While-Playing).
+- You can't open a world you already have, or one you're playing in. That's for the [painter in the game](Painting-While-Playing).
 - Your paintings, saves and stamps stay in that browser. Clear its data and they're gone, so save a file of anything you want to keep.

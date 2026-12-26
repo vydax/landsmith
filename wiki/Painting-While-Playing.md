@@ -1,6 +1,24 @@
-Press **J** in a world you made with Landsmith and the painter opens again. In single player this works for the owner of the world. On a server you need to be an operator.
+Press **J** while you play and the painter opens again. In single player this works for the owner of the world. On a server you need to be an operator.
 
-Land nobody has visited follows your new painting right away. On the map, explored land is shaded.
+Was the world made without Landsmith? That works too, with one extra step. See [Paint a world you already have](Worlds-You-Already-Have).
+
+## The warning
+
+![The warning, with the choice to make a backup](images/live_warning.png)
+
+The first time you press **J** after opening a world, the painter asks if you want a backup. **Back up and continue** closes the world, packs it into Minecraft's own `backups` folder, opens it again and goes on to the painter. To go on without one, click **Continue without a backup** twice. Tick **Don't warn me again in this world** and it stays away.
+
+## The map of your world
+
+Where you haven't painted, the canvas shows the land you've explored, seen from above. So you can find your house and paint around it. The button at the top right of the map changes how you see it:
+
+| Button | What you see |
+|---|---|
+| **Map under paint** | your world wherever nothing is painted |
+| **Map over paint** | your world faintly over the paint too, to find what you built there |
+| **Map off** | only the painting, with explored land shaded |
+
+Land nobody has visited follows your new painting right away.
 
 ## Explored land
 
@@ -34,7 +52,3 @@ It runs while you play, up to 4096 chunks at a time, and goes on after a restart
 ## Only a part
 
 **Set up > Map & edges > Rebuild an area** makes a selected area again, even if you didn't change anything there.
-
-## Can I use it on an old world?
-
-No. The world has to be made with Landsmith.

@@ -54,6 +54,7 @@
 
 **Playing and sharing**
 - [Painting while playing](Painting-While-Playing)
+- [Worlds you already have](Worlds-You-Already-Have)
 - [Saving and sharing](Saving-and-Sharing)
 - [Servers](Servers)
 - [Other mods](Other-Mods)

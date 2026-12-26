@@ -7,7 +7,7 @@ From 256 to 131,072 blocks on each side. On the biggest ones a painted pixel cov
 No. Minecraft fills in whatever you skip, and your land fades into it.
 
 **Can I use it on a world I already have?**
-No, the world has to be made with Landsmith.
+Yes. Open the world and press **J**. Make a backup first, the painter offers to do it for you. See [Paint a world you already have](Worlds-You-Already-Have).
 
 **What happens if I remove the mod?**
 Your world still opens. Everything you've explored stays, and new chunks are plain Minecraft.

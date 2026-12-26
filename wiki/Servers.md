@@ -7,7 +7,7 @@ Players don't need the mod to play in a painted world. Only the server does. Any
 3. Make a folder called `landsmith` next to `server.properties`, and put that one file in it.
 4. Start the server. The world it creates is your painting.
 
-This only happens when the server creates a new world. If there's a world already, it's left alone. Set another `level-name` in `server.properties` to get a new one.
+This only happens when the server creates a new world. If there's a world already, it's left alone. Set another `level-name` in `server.properties` to get a new one, or [paint the world you have](Worlds-You-Already-Have#on-a-server).
 
 - **Same land as your preview?** Put the seed of your own world in `level-seed`.
 - **More than one painting in the folder?** The one with the name of the world counts, for example `world.landpaint`.
@@ -19,7 +19,7 @@ Create the world in single player, copy the world folder to the server, and put 
 
 ## Painting on a server
 
-Operators can press **J** and paint while everyone plays. See [Painting while playing](Painting-While-Playing). The 3D preview doesn't work there.
+Operators can press **J** and paint while everyone plays. The first time, tick **I have a backup** to go on. See [Painting while playing](Painting-While-Playing). The 3D preview doesn't work there.
 
 ## Mods
 
