@@ -41,7 +41,7 @@ That's the old version of this mod. Take that jar out of your `mods` folder.
 - Are you on the right level? Press **L** to switch between the ground and the sky islands.
 
 **My world looks nothing like my painting.**
-Look at the seed and the world type first. If you use ReTerraForged, that's why: it takes over the whole generator. See [Other mods](Other-Mods).
+Look at the seed and the world type first. It has to be Default, Large Biomes or Amplified.
 
 **My village isn't there.**
 It needs flat, dry ground, and about 200 blocks of room on a sky island. Also check that **Generate Structures** is on in the world options.

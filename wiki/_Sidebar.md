@@ -58,6 +58,7 @@
 - [Saving and sharing](Saving-and-Sharing)
 - [Servers](Servers)
 - [Other mods](Other-Mods)
+- [Tested mods](Tested-Mods)
 - [Files and folders](Files-and-Folders)
 
 **[Questions and problems](FAQ)**

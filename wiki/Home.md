@@ -58,6 +58,7 @@ This wiki explains every part of it. New here? Read [Installing](Installing) and
 - [...save a painting or send it to a friend?](Saving-and-Sharing)
 - [...use it on a server?](Servers)
 - [...use it with other mods?](Other-Mods)
+- [...see which mods are tested with it?](Tested-Mods)
 - [...change the keys?](Keys)
 
 Not in this list? Look in the [questions and problems](FAQ) page, or open **Pages** on the right and type a word.

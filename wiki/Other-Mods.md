@@ -17,8 +17,6 @@ Want only the things from one mod? Type `@` and its name in a search box, like `
 
 With a terrain mod like Terralith or Tectonic, your painting decides the painted parts and that mod does the rest.
 
-**ReTerraForged doesn't work together with Landsmith.** It takes over the whole generator, so painting does nothing. The painter warns you about it.
-
 ## Taking a mod out later
 
 If you remove a mod whose blocks or biomes you painted with, new land uses the closest thing of the game in its place. Structures from that mod are left out. The top of the painter tells you which mod is missing. Put it back and the painting is as you made it.
@@ -27,7 +25,4 @@ The same happens when you load a painting from a friend who has other mods.
 
 ## Which mods are tested?
 
-Landsmith is tested next to about 45 other mods. Two pairs don't go together, with or without Landsmith:
-
-- Better End or Better Nether with Wilder Wild
-- Tectonic with Terralith
+48 mods so far. [Tested mods](Tested-Mods) lists them all with links and versions, what was tested with each, and which ones don't go together.
