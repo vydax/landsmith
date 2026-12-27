@@ -2864,8 +2864,10 @@ function openPreview(px, py, sculptOn) {
     else if (!land) t = 'Starting...';
     else if (!land.finished) t = `Shaping the terrain... ${Math.round(land.done / (land.n * land.n) * 100)}%`;
     else if (sculpting) {
-      t = 'Left button: sculpt  ·  right-drag: turn  ·  middle-drag or WASD: move  ·  scroll: zoom  ·  Shift+scroll: size  ·  Ctrl+Z: undo';
-      if (textW(t) > innerWidth / G - 2 * 4 - 12) t = 'Right-drag: turn  ·  WASD: move  ·  scroll: zoom';
+      // PreviewScreen: the longest that fits.
+      const size = '  ·  Shift+scroll: size', shape = sculptTurnable() ? '  ·  Ctrl+scroll: turn the shape' : '', undo = '  ·  Ctrl+Z: undo', view = 'Right-drag: turn  ·  WASD: move  ·  scroll: zoom';
+      for (t of ['Left button: sculpt  ·  right-drag: turn  ·  middle-drag or WASD: move  ·  scroll: zoom' + size + shape + undo, view + size + shape + undo, view + size + shape, view])
+        if (textW(t) <= innerWidth / G - 2 * 4 - 12) break;
     } else {
       // The controls matter more than the seed: a narrow window keeps those and drops the rest.
       const how = 'drag to turn, right-drag or WASD to move, scroll to zoom', dot = '  ·  ', room = innerWidth / G - 2 * 4 - 12;
@@ -3263,6 +3265,11 @@ function openPreview(px, py, sculptOn) {
     e.preventDefault();
     // Shift + wheel sizes the stroke (some systems scroll sideways with Shift held).
     if (sculpting && e.shiftKey) { E.sculptResize(-Math.sign(e.deltaY || e.deltaX)); tools(); outlines(); return; }
+    // Ctrl, Alt and Ctrl+Alt + wheel turn, tilt and roll the shape (SculptTools.scrolled); cancelled, so the page does not zoom.
+    if (sculpting && (e.ctrlKey || e.altKey) && sculptTurnable()) {
+      if (e.deltaY) { E.sculptSet('step', (e.ctrlKey && e.altKey ? 2 : e.altKey ? 1 : 0) * 2 + (e.deltaY < 0 ? 1 : 0)); tools(); outlines(); }
+      return;
+    }
     cam.zoom = Math.max(RELIEF.minZoom, Math.min(RELIEF.maxZoom, cam.zoom * Math.pow(0.88, e.deltaY < 0 ? 1 : -1)));
     picture.want(true);
   };
@@ -3293,7 +3300,7 @@ function openPreview(px, py, sculptOn) {
     if (!sculpting || !last) return;
     camToTools();
     const [vw, vh] = vp(), inside = !!mouse && !drag;
-    const o = E.sculptOutlines(mouse ? mouse[0] : -1, mouse ? mouse[1] : -1, inside && mouse[0] >= 0 && mouse[1] >= 0 && mouse[0] < vw && mouse[1] < vh);
+    const o = E.sculptOutlines(mouse ? mouse[0] : -1, mouse ? mouse[1] : -1, inside && mouse[0] >= 0 && mouse[1] >= 0 && mouse[0] < vw && mouse[1] < vh, brushHover && !choosing);
     const k = W / vw, dotSize = Math.max(1, Math.round(k));
     const dot = (x, y, c) => {
       const ix = Math.round(x), iy = Math.round(y);
@@ -3335,6 +3342,7 @@ function openPreview(px, py, sculptOn) {
   };
   // The panel (SculptTools.drawPanel), as the page's own buttons and sliders.
   const pvTools = $('pvTools');
+  function sculptTurnable() { return sculpting && JSON.parse(E.sculptState()).turnable; }
   const tools = () => {
     pvTools.hidden = !sculpting;
     $('pvTools').style.setProperty('--pw', String(Math.max(96, Math.min(150, Math.floor(innerWidth / G / 4))) + 2));
@@ -3350,7 +3358,16 @@ function openPreview(px, py, sculptOn) {
         t.carve ? 'Click one end, then the other: a passage right through the land' : 'Click one end, then the other: a natural arch of rock across a gap')}</div>
       <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Circles round all that is sculpted, caves under the ground too')}</div><div class="gap3"></div>`;
     if (t.mode === 0 || t.mode === 1 && t.carve) // a bridge has a form of its own
-      h += `<div class="four">${SCULPT_SHAPES.map(([name, pic], i) => `<button class="${t.shape === i ? 'on' : ''}" data-sc="shape${i}" title="${esc(name + ': ' + aboutShape(i, t))}">${spriteImg(pic)}</button>`).join('')}</div>`;
+    {
+      h += `<div class="scbrush"><div class="four">${SCULPT_SHAPES.map(([name, pic], i) => `<button class="${t.shape === i ? 'on' : ''}" data-sc="shape${i}" title="${esc(name + ': ' + aboutShape(i, t))}">${spriteImg(pic)}</button>`).join('')}</div>`;
+      // SculptTools.dial: the angle by 5 degrees over the full circle; Upright stands it up again.
+      if (t.turnable) {
+        h += SCULPT_DIALS.map(([k, label, tip]) => { const a = ((t[k] % 360) + 360) % 360;
+          return `<div class="scl" title="${esc(tip)}"><span>${label} ${a}°</span><input type="range" min="0" max="71" value="${a / 5}" data-scs="${k}"></div>`; }).join('');
+        h += `<div class="one">${tg('Upright', !t.turn && !t.tilt && !t.roll, 'upright', 'Stands the shape up straight again')}</div>`;
+      }
+      h += '</div>';
+    }
     if (t.mode !== 2) {
       h += sl('Size ' + t.radius * 2, Math.sqrt((t.radius - t.minR) / (t.maxR - t.minR)), 'radius', 'How wide, in blocks (Shift + mouse wheel)');
       h += sl('Rough ' + t.roughness + '%', t.roughness / 100, 'roughness', '0% is perfectly smooth, 100% as lumpy as natural rock');
@@ -3371,7 +3388,18 @@ function openPreview(px, py, sculptOn) {
     const keep = pvTools.scrollTop;
     pvTools.innerHTML = h;
     pvTools.scrollTop = keep;
+    // A rebuilt panel drops the button that had the focus: keep the keys (R, T, G, WASD, Ctrl+Z) on the view.
+    if (!dlg.contains(document.activeElement)) { dlg.tabIndex = -1; dlg.focus({ preventScroll: true }); }
   };
+  const SCULPT_DIALS = [['turn', 'Turn', 'Turns the shape about, like a compass needle (R, or Ctrl + mouse wheel)'],
+    ['tilt', 'Tilt', 'Tips the shape over: 90° lays it down, 180° stands it on its head (T, or Alt + mouse wheel)'],
+    ['roll', 'Roll', 'Tips the shape over sideways (G, or Ctrl + Alt + mouse wheel)']];
+  // With the mouse at the brush settings, the brush shows in the middle of the view (SculptTools.drawOnLand).
+  let brushHover = false;
+  const hoverBrush = on => { if (on !== brushHover) { brushHover = on; outlines(); } };
+  pvTools.addEventListener('pointermove', e => hoverBrush(!!e.target.closest('.scbrush') || e.buttons !== 0 && brushHover));
+  pvTools.addEventListener('pointerleave', e => { if (!e.buttons) hoverBrush(false); });
+  pvTools.addEventListener('pointerup', e => { if (!e.target.closest('.scbrush')) hoverBrush(false); });
   // SculptShape, in its order, with its picture (SculptTools.PICTURES) and what it makes (SculptTools.about).
   const SCULPT_SHAPES = [['Ball', 'SHAPE_BALL'], ['Dome', 'SHAPE_DOME'], ['Disc', 'SHAPE_DISC'], ['Cylinder', 'SHAPE_CYLINDER'], ['Cone', 'SHAPE_CONE'],
     ['Pyramid', 'SHAPE_PYRAMID'], ['Cube', 'SHAPE_CUBE'], ['Diamond', 'SHAPE_DIAMOND']];
@@ -3414,12 +3442,20 @@ function openPreview(px, py, sculptOn) {
     else if (a.startsWith('mode')) E.sculptSet('mode', +a.slice(4));
     else if (a.startsWith('shape')) E.sculptSet('shape', +a.slice(5));
     else E.sculptSet(a, 0);
-    tools(); outlines();
+    tools(); outlines(); status();
   };
   pvTools.oninput = e => {
     const r = e.target.closest('[data-scs]');
     if (!r) return;
     const f = r.value / 1000, t = JSON.parse(E.sculptState()), a = r.dataset.scs;
+    if (a === 'turn' || a === 'tilt' || a === 'roll') {
+      const deg = +r.value * 5;
+      E.sculptSet(a, deg);
+      r.previousElementSibling.textContent = SCULPT_DIALS.find(d => d[0] === a)[1] + ' ' + deg + '°';
+      const n = JSON.parse(E.sculptState());
+      r.closest('.scbrush').querySelector('[data-sc="upright"]')?.classList.toggle('on', !n.turn && !n.tilt && !n.roll);
+      return outlines();
+    }
     const v = a === 'radius' ? t.minR + Math.round(f * f * (t.maxR - t.minR)) : a === 'offset' ? Math.round(f * f * t.maxOff) : Math.round(f * 100);
     E.sculptSet(a, v);
     const lab = r.previousElementSibling, off = t.carve ? 'Deeper ' : 'Higher ';
@@ -3459,6 +3495,11 @@ function openPreview(px, py, sculptOn) {
     if (sculpting && (e.ctrlKey || e.metaKey) && !e.altKey) {
       const k = e.key.toLowerCase();
       if (k === 'z' || k === 'y') { e.preventDefault(); return undoSculpt(k === 'y' || e.shiftKey); }
+    }
+    // R, T and G turn, tilt and roll the shape 15 degrees; Shift goes back (Keys.SHAPE_TURN, SHAPE_TILT, SHAPE_ROLL).
+    const tk = e.key.toLowerCase(), way = 'rtg'.indexOf(tk);
+    if (sculpting && !choosing && way >= 0 && tk.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && sculptTurnable()) {
+      e.preventDefault(); E.sculptSet('step', way * 2 + (e.shiftKey ? 0 : 1)); tools(); outlines(); status(); return;
     }
     const t = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
     if (t) { e.preventDefault(); turn(t[0], t[1]); picture.want(true); return; }
