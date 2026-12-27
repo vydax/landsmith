@@ -36,7 +36,7 @@ A template replaces what you've painted in this dimension. If you did that by ac
 | Ruggedness | smooth and rolling, or rough with sharp peaks |
 | Coast | gentle beaches, or steep coasts and cliffs |
 | Warmth, Wetness | snow to desert, dry plains to wet jungle |
-| Mods' biomes | how much of the land goes to biomes from your other mods |
+| Mods' biomes | how much of the land goes to biomes from your other mods. You only see it if you [have some](Other-Mods#let-the-biomes-mix-themselves-in) |
 | Rivers, Branching | how many rivers, and how much they split into side streams and deltas |
 | Villages, Trees | how many villages, how thick the woods are |
 | Caves, Cave size, Ores | the same as in [Caves and ores](Caves-and-Ores) |

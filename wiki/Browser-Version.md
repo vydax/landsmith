@@ -16,7 +16,9 @@ If you want to paint with things from your mods, use the painter in the game. Yo
 
 1. In the browser, open **Templates** at the top of the list and press **Save file**. You get a `.landpaint` file.
 2. In Minecraft, go to **Create New World > Paint World...**
-3. Drag the file onto the game window, and there's your painting.
+3. Drag the file onto the game window, and there's your painting. If you don't like dragging, press **Saves**, then **Open file...**, and pick it there.
+
+To go the other way, press **Saves** and **Download** in the game, and open that file in the browser.
 
 It works with a code as well. Press **Copy** under **Share code** in the browser, then open **Templates** in the game and press **Load**.
 

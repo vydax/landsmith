@@ -30,20 +30,32 @@ If you changed something in land that's already explored, **Apply** asks what it
 
 | Choice | What happens |
 |---|---|
-| **Keep the land** | explored chunks stay as they are. Only new land changes |
+| **Keep the land** | explored chunks stay as they are. Only new land changes, and whatever you painted on explored land isn't made |
 | **Rebuild changes** | chunks that no longer match the painting are made again |
 | **Rebuild selection** | the area you picked with [Select](Select-and-Copy) is made again, changed or not |
 
 | Option | What it does |
 |---|---|
-| **Leave builds alone** | chunks with something built in them are skipped, and villages too |
+| **Leave builds alone** | houses, farms, chests, bases underground and villages stay as they are, and the land is made again right up to them |
 | **Rivers and roads** | new ones are laid through land that stays, around whatever is built |
 
 You always see on a map what's going to happen before anything changes.
 
-> **Careful:** everything in a rebuilt chunk is replaced, and that includes the animals. Leave builds alone can't recognise a build that's made only of natural blocks, like a dirt hut. If there's something in your world you'd be sad to lose, make a backup first.
+If you turn **Leave builds alone** off, villages that stood in that land are built again on the new ground. Everything else that was built there is gone.
 
-You can keep playing while it works. It does up to 4096 chunks at a time, and if you restart the game halfway, it goes on where it was.
+If you only painted floating islands, the ground below them stays as it is, with its trees, plants and villages.
+
+> **Careful:** everything else in a rebuilt chunk is replaced, and that includes the animals. Leave builds alone can't recognise a build that's made only of natural blocks, like a dirt hut. If there's something in your world you'd be sad to lose, make a backup first.
+
+## Mountains next to land that stays
+
+New land starts at the height of the land or the build beside it and climbs from there. About 60 blocks further on it's as high as you painted it, even if that's a huge mountain. Anything you paint closer than that comes out lower.
+
+So give a mountain some room. If you paint one right around your house, the house ends up in a dip in the middle of it.
+
+## While it works
+
+You can keep playing while the land is made. It does up to 4096 chunks at a time, and if you restart the game halfway, it goes on where it was.
 
 ![The same place before and after: a river and a lake were added](images/live_compare.jpg)
 

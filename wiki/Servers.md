@@ -2,7 +2,7 @@ Only the server needs the mod, so your players can join a painted world without 
 
 ## Let the server make the world
 
-1. In the painter, save your painting under **Saves** and press **Folder** to find the `.landpaint` file.
+1. In the painter, open **Saves** and press **Download** to get the `.landpaint` file of your painting.
 2. Put Landsmith and Fabric API in the `mods` folder of the server.
 3. Make a folder called `landsmith` next to `server.properties`, and put that one file in it.
 4. Start the server, and it creates your world from the painting.

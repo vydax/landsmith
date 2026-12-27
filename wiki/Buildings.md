@@ -14,6 +14,8 @@ If you have a house as a file, use that. It can be `.nbt`, `.schem`, `.schematic
 
 In the **Game** tab you'll find the temples, outposts, mansions and ruins that Minecraft has, and the ones from your mods. They're built where you put them, whatever the biome is.
 
+You can put them on a [sky island](Sky-Islands) too, and they'll stand on the island itself. Two can't be built up there: the ocean monument and the nether fossil.
+
 ## Settings
 
 Click a placed building to change it.

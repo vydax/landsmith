@@ -30,11 +30,16 @@ If a lake is within 40 blocks of the edge, it spills over as a waterfall. A [riv
 ## Good to know
 
 - A village needs an island about 200 blocks across. If it would hang over the edge, it isn't built.
+- Temples, towers and other [structures](Buildings) stand on the island you put them on, also the ones from your mods. Only an ocean monument and a nether fossil can't be built up here.
+
+  ![A tower from Terralith on a sky island](images/sky_spire.jpg)
+
 - Draw a [road](Roads) from one island to another and it crosses the gap on a bridge. Plain paths do that too: a dirt path gets a bridge of planks and a stone path gets one of stone.
 
   ![A dirt path crossing from one sky island to another on a plank bridge](images/sky_path_bridge.jpg)
 
 - There are two settings for the ores. **By height** keeps each ore at its usual height, so up there you'll mostly find coal, iron and copper. **Full mix** gives the islands every ore, with diamonds near the underside.
+- The ground below an island keeps its own plants, trees and villages. It does get dark under a big one.
 - If you want nothing below the islands, paint [void](Void) on the ground, or use the **Sky islands** template with **Below** at zero.
 
 ![Standing on a sky island in the game](images/sky_ingame.jpg)

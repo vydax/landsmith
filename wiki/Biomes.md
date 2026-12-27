@@ -1,6 +1,6 @@
 ![The Biomes panel](images/layer_biomes.png)
 
-Pick a biome in the list and paint with it. The list is long, so there's a search box above it. Biomes from your other mods are in there as well, with the name of the mod.
+Pick a biome in the list and paint with it. The list is long, so there's a search box above it. If you have other mods with biomes, each of them has [its own section](Other-Mods#a-section-for-every-mod) in the list that you can fold out.
 
 The biome decides which trees, flowers and animals you get, the colour of the grass and the weather. It doesn't change the height, so plains on a mountain just give you a grassy mountain. If you want the land to fit the biome, press **Heights from biomes**. Every spot without a painted height then gets one that suits it.
 

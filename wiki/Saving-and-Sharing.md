@@ -14,9 +14,17 @@ Your painting is kept inside your world, so you don't have to save it yourself. 
 
 ![The Saves screen](images/saves.png)
 
-Press **Saves** at the top, type a name and press **Save**. To get it back, in any world, click it and press **Load**. **Folder** opens the folder with the files.
+Press **Saves** at the top, type a name and press **Save**. To get it back, in any world, click it and press **Load**. There's also a **Saves...** button at the bottom of the **Templates** panel, and it opens the same screen.
 
-A save is a `.landpaint` file. If a friend sent you one, drag it onto the painter.
+A save is a `.landpaint` file, and these buttons are for moving it around:
+
+| Button | What it does |
+|---|---|
+| **Download** | puts the save you clicked in a folder you choose. If you didn't click one, it takes the painting you have open |
+| **Open file...** | adds a `.landpaint` file from your computer to your saves. Then press **Load** |
+| **Folder** | opens the folder where all your saves are |
+
+So to send a painting to a friend, download it and send them the file. They use **Open file...**, or just drag it onto the painter. It opens in the [browser version](Browser-Version) as well.
 
 ## Share code
 

@@ -13,7 +13,7 @@ There's a map in this screen. Click or drag on it to choose where the heat comes
 | **Band edges** | straight lines, or tongues and patches that reach into each other |
 | **Biome mix** | how much dry and wet biomes mix inside one band |
 | **Rain** | drier (plains, desert) or wetter (forest, jungle, swamp) |
-| **Mods' biomes** | how much of the land goes to biomes from other mods |
+| **Mods' biomes** | how much of the land goes to biomes from your other mods, 50% to start with. You only see this slider if you have [mods with biomes](Other-Mods#let-the-biomes-mix-themselves-in) |
 | **Mountains colder** | snow on cold mountains, bare rock on warm ones |
 | **New patches** | shuffles where everything falls |
 

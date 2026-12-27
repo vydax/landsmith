@@ -27,7 +27,7 @@ When you press **Apply**, land nobody has visited follows the painting. For the 
 
 ![The plan before anything is rebuilt](images/wild_plan.png)
 
-At the edge of your paint, the new land slopes over into the ground around it, and down to any buildings that stay. That slope needs some room. A hill of 45 blocks only gets its full height if the top is about 60 blocks away from a house you're keeping, so don't paint your mountain right against the kitchen window.
+At the edge of your paint, the new land slopes over into the ground around it, and down to any buildings that stay. That slope needs some room. A mountain gets its full height about 60 blocks away from a house or from land you're keeping, so don't paint it right against the kitchen window.
 
 ## On a server
 
