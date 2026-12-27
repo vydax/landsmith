@@ -182,8 +182,8 @@ const level = brief => (brief ? LEVELS_SHORT : LEVELS)[S.dim][S.sky ? 1 : 0];
 const nether = () => S.dim === 1;
 const SKY_INK = 0x34506E, SKY_CHIP = 0xB8D4F0;
 const SETUP_PAGES = [['Templates', 0x7FD1AE, "Start from a ready-made world, or load a friend's share code"],
-  ['Images', 0x9ED3EE, 'Import a picture as biomes or heights, trace over it, or export this painting'],
-  ['Map & edges', 0xC4A57E, 'Canvas size, what lies outside it, edge blend, height limit, smoothness, clear']];
+  ['Images', 0x9ED3EE, 'Turn a picture into biomes or heights, trace over it, or export this painting'],
+  ['Map & edges', 0xC4A57E, 'How big the map is, what\'s around it, how high the land can go, and more']];
 let ENTRIES = [];   // the game's ENTRIES, from the engine: {sky, step, name, color, view, mode, tip}
 let TOOL_BUTTONS = {}; // id -> {name, tip}
 const MAP_TOOLS = ['SELECT', 'STAMP', 'PICKER', 'PAN'];
@@ -196,10 +196,10 @@ const SHORT = { Invert: 'Swap', Mirror: 'Flip', Lower: 'Cut', Landforms: 'Land',
 const ARCH_BLOCKS = [['minecraft:stone', 'Stone'], ['minecraft:sandstone', 'Sandstone'], ['minecraft:red_sandstone', 'Red sandstone'],
   ['minecraft:terracotta', 'Terracotta'], ['minecraft:deepslate', 'Deepslate'], ['minecraft:calcite', 'Calcite']];
 const TURN_NAMES = ['North', 'East', 'South', 'West'];
-const SHORES = [['Natural', 0], ['Sand beach', 0xF0DC9A, 'A wide sandy beach, flat at the water and ramping up into the land'],
+const SHORES = [['Natural', 0], ['Sand beach', 0xF0DC9A, 'A wide sandy beach that\'s flat at the water and slowly goes up'],
   ['Gravel beach', 0xA59E97, 'A narrow pebble beach of gravel'], ['Stony shore', 0x7E8088, 'Rough rock at the water, with boulders in the shallows'],
-  ['Low cliffs', 0xB9805A, 'The land ends in a 10-block rock wall straight into the water'],
-  ['Tall cliffs', 0x7B4B33, 'The land ends in a 24-block rock wall straight into the water']];
+  ['Low cliffs', 0xB9805A, 'A rock wall of 10 blocks, straight into the water'],
+  ['Tall cliffs', 0x7B4B33, 'A rock wall of 24 blocks, straight into the water']];
 const AUTO_ID = 'cozyworldpainter:auto';
 /** The paving each dimension lists first (PainterScreen.ROAD_BLOCKS). */
 const ROAD_BLOCKS = [['minecraft:dirt_path', 'minecraft:gravel', 'minecraft:cobblestone', 'minecraft:stone_bricks', 'minecraft:mud_bricks',
@@ -208,8 +208,8 @@ const ROAD_BLOCKS = [['minecraft:dirt_path', 'minecraft:gravel', 'minecraft:cobb
   'minecraft:polished_basalt', 'minecraft:gravel', 'minecraft:crimson_planks', 'minecraft:warped_planks'],
 ['minecraft:end_stone_bricks', 'minecraft:purpur_block', 'minecraft:purpur_pillar', 'minecraft:obsidian',
   'minecraft:smooth_quartz', 'minecraft:quartz_bricks', 'minecraft:polished_diorite', 'minecraft:smooth_sandstone']];
-const LAYOUTS = [['Natural', 'A main street with side lanes, bending with the land'], ['Grid', 'Straight streets in blocks'],
-  ['Round', 'Rings of streets round the centre'], ['One street', 'All houses along one street'], ['My roads', 'Houses line up along the roads you draw through the village']];
+const LAYOUTS = [['Natural', 'A main street with side lanes that follow the land'], ['Grid', 'Straight streets in blocks'],
+  ['Round', 'Rings of streets around the centre'], ['One street', 'All houses along one street'], ['My roads', 'Houses line up along the roads you draw through the village']];
 const MAX_HOUSES = 150, MAX_GAP = 16;
 /** VillageScreen.houseSlider / housesAt: the slider gives the small villages most of its length. */
 const houseSlider = h => Math.sqrt((h - 1) / (MAX_HOUSES - 1)), housesAt = f => 1 + Math.round(f * f * (MAX_HOUSES - 1));
@@ -408,10 +408,10 @@ function renderLeft() {
     }
     if (r.step < 0) { // a section: a dark band, blue for the sky
       const open = ui.showAll || i + 1 < rows.length && rows[i + 1].sec === r.sec;
-      h += `<button class="lsec${open ? ' open' : ''}" data-sec="${r.sec}" style="--band:var(--band${r.sec === 0 ? 0 : 2 * S.dim + r.sec})" title="${esc(['Set up: start from a template or a picture, and what counts for the whole map',
-        'Ground: the land itself, in the order it is best painted (L jumps to the sky and back)',
-        nether() ? 'Islands that hang in the open space between floor and roof, painted in the same steps (L jumps to the ground and back)'
-          : 'Sky: islands that float above the ground, painted in the same steps (L jumps to the ground and back)'][r.sec])}"><span class="t">${SECTIONS[S.dim][r.sec]}</span>${open ? '' : '<b>+</b>'}</button>`;
+      h += `<button class="lsec${open ? ' open' : ''}" data-sec="${r.sec}" style="--band:var(--band${r.sec === 0 ? 0 : 2 * S.dim + r.sec})" title="${esc(['Set up: start from a template or a picture, and change what counts for the whole map',
+        'Ground: the land itself, in the order that works best (L jumps to the sky and back)',
+        nether() ? 'Islands that hang between the floor and the roof, with the same steps (L jumps to the ground and back)'
+          : 'Sky: islands that float above the ground, with the same steps (L jumps to the ground and back)'][r.sec])}"><span class="t">${SECTIONS[S.dim][r.sec]}</span>${open ? '' : '<b>+</b>'}</button>`;
       continue;
     }
     const open = ui.showAll || r.sec === ui.openSection && r.step === ui.openStep;
@@ -419,7 +419,7 @@ function renderLeft() {
     const mine = ENTRIES.map((e, k) => [e, k]).filter(([e]) => inDim(e) && e.sky === (r.sec === 2) && e.step === r.step);
     const any = mine.some(([, k]) => S.painted[k]);
     h += `<button class="lstep${holds && !open ? ' holds' : ''}" data-sec="${r.sec}" data-step="${r.step}" title="${esc(STEPS[r.step] + ' (' + (r.step + 1) + '): ' +
-      mine.map(([e]) => e.name).join(', ') + (any && !open ? '. The dot: something is painted' : ''))}"><b>${r.step + 1}</b><span class="t">${STEPS[r.step]}</span>` +
+      mine.map(([e]) => e.name).join(', ') + (any && !open ? '. The dot means you\'ve painted something here' : ''))}"><b>${r.step + 1}</b><span class="t">${STEPS[r.step]}</span>` +
       (any && !open ? '<i class="dot"></i>' : '') + (ui.showAll ? '' : `<em>${open ? '-' : '+'}</em>`) + '</button>';
   }
   const lr = $('lrows');
@@ -437,7 +437,7 @@ function renderLeft() {
     bar.firstChild.style.cssText = `top:${thumbY * G}px;height:${thumbH * G}px`;
   }
   bind('lfoot', ui.showAll ? 'Show one step' : 'Show all layers');
-  $('lfoot').title = ui.showAll ? 'Fold the list again: only the step you work on is open' : 'Unfold every step of both worlds (the list then scrolls)';
+  $('lfoot').title = ui.showAll ? 'Fold the list again, so only the step you\'re working on is open' : 'Unfold all steps of the ground and the islands (you\'ll have to scroll)';
 }
 
 /** The worlds of the painting, each with a canvas of its own: Overworld, Nether, End (PainterScreen.dimensionTabs). */
@@ -448,7 +448,7 @@ function renderDimTabs(w, tabH, gap) {
     const on = S.dim === i, ww = i === 2 ? w - 2 * (tw + 2) : tw, named = textW(DIMS[i]) + 12 + 3 + 6 <= ww;
     // As drawn in game, from the tab's corner (less its 1 pixel outline): the block at cx + 1, the name at cx + 15; pressed, both 1 lower.
     const cw = named ? 15 + textW(DIMS[i]) : 12, cx = Math.floor((ww - cw) / 2), dy = on ? 1 : 0, at = (x, y) => `left:${(x - 1) * G}px;top:${(y - 1) * G}px`;
-    h += `<button class="dtab${on ? ' on' : ''}" data-dim="${i}" style="width:${ww * G}px" title="${esc(DIMS[i] + (on ? ': what you are painting now' : ': paint this world, on a canvas of its own')
+    h += `<button class="dtab${on ? ' on' : ''}" data-dim="${i}" style="width:${ww * G}px" title="${esc(DIMS[i] + (on ? ': this is what you\'re painting now' : ': paint here instead, on its own canvas')
       + (S.dimPaint[i] ? ' (has paint)' : '') + '. U goes to the next one')}">${spriteImg(DIM_ICONS[i]).replace('style="', `style="${at(cx + 1, tabH > 12 ? 3 + dy : 1)};`)}` +
       `${named ? `<span class="t" style="${at(cx + 15, Math.floor((tabH - 8) / 2) + dy)}">${DIMS[i]}</span>` : ''}${!on && S.dimPaint[i] ? '<i class="dot"></i>' : ''}</button>`;
   }
@@ -583,7 +583,7 @@ function foldSections(col) {
     h += foldHeader(col ? 'foldBrushCol' : 'foldBrush', 'Brush', shape, open, 'Brush shape, edge, rotation, stretch, spray and symmetry (K)');
     if (open) h += `<div class="fbody brush${(col ? S.limitPanel && Math.round($('brushcol').offsetHeight / G) < 290 : isTight()) ? ' tight' : ''}">${brushFold()}</div>`;
   }
-  h += foldHeader('foldLimits', 'Limits', S.limit.active ? 'on' : 'none', S.limitPanel, 'Paint limits: only paint at some heights, slopes, biomes or floors, or outside the selection (J)');
+  h += foldHeader('foldLimits', 'Limits', S.limit.active ? 'on' : 'none', S.limitPanel, 'Paint limits: choose the heights, slopes, biomes or floors where your brush may paint (J)');
   if (S.limitPanel) h += `<div class="fbody limits${col || isTight() ? ' tight' : ''}">${limitFold()}</div>`;
   return h;
 }
@@ -598,10 +598,10 @@ function renderBrushColumn() {
   const c = $('bpanel'); if (!ui.brushColumn) { c.innerHTML = ''; return; }
   let h;
   if (S.limitable) {
-    if (!S.usesTip) h = `<div class="bctitle">Brush</div>${help(S.tool === T.FILL ? 'Fill has no brush: it fills the whole connected area.'
+    if (!S.usesTip) h = `<div class="bctitle">Brush</div>${help(S.tool === T.FILL ? 'Fill doesn\'t use a brush, it fills the whole connected area.'
       : S.tool === T.ERODE ? 'Erode always uses a soft round brush.' : 'A stamp has its own shape and size.')}<div class="folds">${foldSections(true)}</div>`;
     else h = `<div class="folds first">${foldSections(true)}</div>`;
-  } else h = `<div class="bctitle">Brush</div>${help('Pick a painting tool to set its brush and its limits here.')}`;
+  } else h = `<div class="bctitle">Brush</div>${help('Pick a painting tool, then you can set its brush and limits here.')}`;
   c.innerHTML = h;
   fitButtons(c);
 }
@@ -613,92 +613,92 @@ function layerPanel(pw) {
     case V.FLOOR: return `<input class="search" id="q" placeholder="Search..." value="${esc(ui.blockQuery)}"><div class="list" id="list"></div>`;
     case V.HEIGHT: return S.sky || S.second ? islandPanel(pw) : heightPanel(pw);
     case V.CAVE_BIOME: return `<input class="search" id="q" placeholder="Search..." value="${esc(ui.caveQuery || '')}"><div class="list" id="list"></div>` +
-      help(S.sky ? "The biome of the caves inside the islands, from 10 blocks below their tops. Eraser = the island's own."
-        : "The biome of everything from 10 blocks below the ground: its plants, blocks, mobs, mist and music. The surface keeps its own. Eraser = the game's.");
+      help(S.sky ? "The biome of the caves inside the islands, from 10 blocks below their tops. The eraser gives them the island's own biome again."
+        : "The biome of everything from 10 blocks below the ground, with its plants, blocks, mobs, mist and music. The land on top keeps its own. The eraser puts back the game's.");
     case V.WATER:
-      if (S.sky) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lake', nether() ? LAVA : WATER, nether() ? 'Paint a lava lake on an island' : 'Paint a lake on an island')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: dry island ground')}</div>` +
-        help("A lake lies level, a block below the ground around it, with banks that hold it in. Within 40 blocks of the island's edge it spills over as a " + (nether() ? 'lavafall.' : 'waterfall.'));
-      if (S.voidMode) return `<div class="grid2 tg">${toggleBtn('data-water="2"', 'Void', VOIDC, 'Paint void: nothing at all generates there')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: fills void back in')}</div>` +
+      if (S.sky) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lake', nether() ? LAVA : WATER, nether() ? 'Paint a lava lake on an island' : 'Paint a lake on an island')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint dry land on the island again')}</div>` +
+        help("A lake is always level, a block below the ground around it. If it's within 40 blocks of the island's edge, it spills over as a " + (nether() ? 'lavafall.' : 'waterfall.'));
+      if (S.voidMode) return `<div class="grid2 tg">${toggleBtn('data-water="2"', 'Void', VOIDC, 'Paint void, where the game makes nothing at all')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land to fill the void again')}</div>` +
         help(S.dim === 2 ? (S.arena.free
-          ? 'Void takes land away, the game\'s own islands and End cities on it too, and cuts holes in the dragon\'s arena. Its middle and its pillars always stand. Eraser = back to normal.'
-          : 'Void takes land away, the game\'s own islands and End cities on it too. The dragon\'s island in the middle stays, unless the ground of the Dragon arena is set to "As I paint it". Eraser = back to normal.')
-          : 'Void leaves nothing at all: the land around it ends in island edges with rocky undersides. Eraser = back to normal.');
-      if (nether()) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lava', LAVA, 'Paint lava: lakes and the lava sea, level with Y ' + (S.sea - 1))}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: lifts ground out of the lava')}
-        ${toggleBtn('data-water="4"', 'Dry', DRY, 'Dry basin: ground below the lava sea stays dry, the lava does not pour in')}</div>
-        <div class="lbl">Fill tool</div><div class="grid2 tg">${toggleBtn('data-basin="false"', 'Area', 0xF4E8D2, 'Fill paints the connected area of the same paint')}${toggleBtn('data-basin="true"', 'Basin', LAVA, "Flood basin: Fill pours lava into all connected painted ground below the lava sea's level")}</div>` +
-        help('Water boils away in the Nether, so its seas and lakes are lava. Lava carves its bed, Land lifts ground out of it, Dry keeps a low basin empty.');
-      return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Water', WATER, 'Paint water: lakes and seas')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land: lifts ground out of the water')}
-        ${toggleBtn('data-water="3"', 'Lava', LAVA, 'Paint lava: lakes and seas of lava on a scorched basalt bed. Painted on high ground (a crater, a mountain hollow) it becomes a pool at the level of its rim')}
-        ${toggleBtn('data-water="4"', 'Dry', DRY, 'Dry basin (sponge): ground below sea level stays dry, the sea does not pour in')}</div>
-        <div class="lbl">Fill tool</div><div class="grid2 tg">${toggleBtn('data-basin="false"', 'Area', 0xF4E8D2, 'Fill paints the connected area of the same paint')}${toggleBtn('data-basin="true"', 'Basin', WATER, 'Flood basin: Fill pours water (or lava) into all connected painted ground below sea level')}</div>` +
-        help('Water and lava carve beds below sea level. Land lifts the seabed out. Dry keeps a basin below sea level empty: give it a rim of land where it meets the sea. Void has its own layer.');
+          ? 'Void takes land away, with the game\'s own islands and End cities, and it cuts holes in the dragon\'s arena. The middle and the pillars always stay. The eraser puts it back to normal.'
+          : 'Void takes land away, with the game\'s own islands and End cities. The dragon\'s island stays, unless you set the ground of the Dragon arena to "As I paint it". The eraser puts it back to normal.')
+          : 'Void leaves nothing at all. The land around it ends like a floating island, with a rocky underside. The eraser puts it back to normal.');
+      if (nether()) return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Lava', LAVA, 'Paint lakes and the lava sea, level with Y ' + (S.sea - 1))}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land, and it comes up out of the lava')}
+        ${toggleBtn('data-water="4"', 'Dry', DRY, 'Ground below the lava sea stays dry here, and the lava doesn\'t pour in')}</div>
+        <div class="lbl">Fill tool</div><div class="grid2 tg">${toggleBtn('data-basin="false"', 'Area', 0xF4E8D2, 'Fill paints the connected area of the same paint')}${toggleBtn('data-basin="true"', 'Basin', LAVA, "Fill pours lava into all connected painted ground below the level of the lava sea")}</div>` +
+        help('Water boils away in the Nether, so the seas and lakes are lava. Lava digs its own bed, Land brings the ground back up, and Dry keeps low ground empty.');
+      return `<div class="grid2 tg">${toggleBtn('data-water="1"', 'Water', WATER, 'Paint lakes and seas')}${toggleBtn('data-water="0"', 'Land', LAND, 'Paint land, and it comes up out of the water')}
+        ${toggleBtn('data-water="3"', 'Lava', LAVA, 'Paint lakes and seas of lava, on a bed of basalt. On high ground, like in a crater, you get a pool that\'s level with the rim')}
+        ${toggleBtn('data-water="4"', 'Dry', DRY, 'Ground below sea level stays dry here, and the sea doesn\'t pour in')}</div>
+        <div class="lbl">Fill tool</div><div class="grid2 tg">${toggleBtn('data-basin="false"', 'Area', 0xF4E8D2, 'Fill paints the connected area of the same paint')}${toggleBtn('data-basin="true"', 'Basin', WATER, 'Fill pours water (or lava) into all connected painted ground below sea level')}</div>` +
+        help('Water and lava dig their own bed below sea level, and Land brings the ground back up. Dry keeps low ground empty. Leave a rim of land where it meets the sea. Void has its own layer.');
     case V.TREES:
       return `<div class="swrow"><i class="sw" id="trSw"></i><span class="val" id="trV"></span></div>${slider('tr', 0, MAX_TREE, 100, S.tree, "0% to 300% of the biome's own trees")}
         <div class="grid3 presets3">${[[0, 'None'], [1000, '100%'], [3000, 'Lush']].map(([v, l]) => sbtn(`data-tree="${v}"`, l, v / 10 + '%')).join('')}</div>` +
-        help("Thins or thickens each biome's own trees, modded ones too. Eraser = biome default.");
+        help("More or fewer of the trees a biome has, also the ones from mods. The eraser puts it back to normal.");
     case V.ORES: case V.CAVES: case V.CAVE_SIZE: case V.CAVERNS: case V.CHASMS: return amountPanel();
     case V.CLIFFS: return S.sculptMode ? sculptPanel() : cliffPanel(pw);
     case V.FROST:
-      return `<div class="stack tg">${[[1, 'Frost', 'A snow cover on the ground and the trees, and ice on still water'], [2, 'Deep snow', 'Drifts of deep snow (2 to 5 layers) and ice'],
+      return `<div class="stack tg">${[[1, 'Frost', 'A snow cover on the ground and the trees, and ice on still water'], [2, 'Deep snow', 'Deep snow (2 to 5 layers) and ice'],
         [0, 'Thaw', 'No snow or ice at all, even in a snowy biome']].map(([v, l, tip]) => toggleBtn(`data-frost="${v}"`, l, frostColor(v), tip)).join('')}</div>` +
-        help('Frost and deep snow work in any biome, warm ones too: the snow stays as the world is made. Thaw clears snow and surface ice from cold biomes. Eraser = the biome\'s own.');
+        help('Frost and deep snow work in any biome, also in warm ones. The snow is put there when the world is made. Thaw takes snow and ice away from cold biomes. The eraser puts back what the biome normally has.');
     case V.COVER_DEPTH:
       return `<div class="swrow"><i class="sw" id="cdSw"></i><span class="val" id="cdV"></span></div>${slider('cd', 1, 16, 1, S.coverDepth, '1 to 16 blocks')}
         <div class="grid3 tg presets3">${[[1, 'Thin'], [4, 'Normal'], [10, 'Deep']].map(([v, l]) => toggleBtn(`data-cover="${v}"`, l, coverColor(v), v + (v === 1 ? ' block' : ' blocks'))).join('')}</div>` +
-        help('How many blocks deep the top block goes: grass over that much dirt, or that much sand, snow, or any painted ground block. Thin soil shows rock right below. Eraser = normal.');
+        help('How many blocks deep the top layer goes, like dirt under the grass, or sand, or a ground block you painted. With thin soil you see rock right below it. The eraser puts it back to normal.');
     case V.TREE_TYPE:
       return `<input class="search" id="q" placeholder="Search..." value="${esc(ui.treeQuery)}"><div class="list" id="list"></div>` +
-        help("Swaps the trees a biome grows for this one. Tree density still sets how many; treeless biomes stay treeless. Eraser = the biome's own.");
+        help("Swaps the trees of a biome for this one. How many there are still depends on Tree density, and a biome without trees stays without. The eraser puts back the biome's own.");
     case V.SHORE:
       return `<div class="shorelist">${SHORES.slice(1).map(([n, c, tip], k) => toggleBtn(`data-shore="${k + 1}"`, n, c, tip)).join('')}</div>${whole()}
-        <button id="autoShores" title="Give every unpainted coast a style that fits its land: sandy beaches on low ground, stony shores in the cold, cliffs where the land is high. Ctrl+Z undoes it">Auto shores</button>` +
-        help('Paint along the waterline: the style shapes the land behind it and the bed in front. Eraser = natural coast.');
+        <button id="autoShores" title="Gives every coast you haven't painted a kind that fits the land: sand where it's low, stones where it's cold, cliffs where it's high. Ctrl+Z undoes it">Auto shores</button>` +
+        help('Paint along the waterline. It changes the land behind it and the seabed in front of it. The eraser gives you a natural coast again.');
     case V.ROADS: return roadsPanel(pw);
     case V.REGIONS: return regionPanel(pw);
   }
   return '';
 }
 
-const FROM_BIOMES_TIP = 'Fill unpainted height from the painted biomes: mountains rise, plains roll, coasts slope to the water. Click again for another shape; Ctrl+Z undoes it';
+const FROM_BIOMES_TIP = 'Gives land without a painted height one that fits its biome, so mountains go up and plains roll a little. Click again for another shape. Ctrl+Z undoes it';
 function biomePanel(pw) {
   const edges = 'Edges: ' + S.biomeEdgesLabel.toLowerCase(), roomy = Math.round($('right').offsetHeight / G) >= 200;
   let h = `<input class="search" id="q" placeholder="Search..." value="${esc(ui.biomeQuery)}"><div class="list" id="list"></div>
-    <div id="autoBox" class="autobox"${S.biomeId === AUTO_ID ? '' : ' hidden'}><button id="climate" title="Which biomes Auto uses: lowlands, hills and highlands of this climate (click for the next)"></button>
-      <div class="hl" id="snV"></div>${slider('sn', 20, 250, 1, S.snowline, 'Where Auto turns to snowy slopes and peaks')}</div>
-    <div class="grid2 pair"><button id="bNew" title="Design a biome: colors, sky, trees and flowers (as many as you like), floor">+ New</button><button id="bEdit">Edit</button></div>`;
+    <div id="autoBox" class="autobox"${S.biomeId === AUTO_ID ? '' : ' hidden'}><button id="climate" title="Which biomes Auto uses for low land, hills and high land (click for the next)"></button>
+      <div class="hl" id="snV"></div>${slider('sn', 20, 250, 1, S.snowline, 'From this height up, Auto uses snowy slopes and peaks')}</div>
+    <div class="grid2 pair"><button id="bNew" title="Make your own biome, with its own colours, sky, trees, flowers and ground">+ New</button><button id="bEdit">Edit</button></div>`;
   if (roomy) h += whole();
   if (S.sky) return h + `<button id="fromBiomes" title="${esc(FROM_BIOMES_TIP)}"><span class="t">Heights from biomes</span></button>`;
-  return h + buttonPair(pw, ['id="climGrad"', 'Climate...', 'Hot to cold across the map: straight, hot centre or cold centre, filled with biomes that suit each band'],
-    ['id="bEdges"', edges, 'How painted biomes meet: Sharp (on the pixel line), Natural (a small wobble), Wavy (winding borders), Blended (patches mix across the border)']);
+  return h + buttonPair(pw, ['id="climGrad"', 'Climate...', 'Make the map go from hot to cold, with biomes that fit. Straight across, or with a hot or cold middle'],
+    ['id="bEdges"', edges, 'How two biomes meet: Sharp (on the line you painted), Natural (a small wobble), Wavy (winding borders) or Blended (patches of both)']);
 }
 
 /** Strength, erosion and (with Flatten) which way it works: the shaping tools' settings (PainterScreen.shapingRows). */
 function shapingRows() {
   let h = '';
-  if (S.tool === T.FLATTEN) h += `<div class="grid3 flat">${[['Level', 'Flatten both ways: fill hollows and cut bumps'], ['Raise', 'Raise only: fill hollows up to the height, never cut'],
-    ['Lower', 'Lower only: cut bumps down to the height, never fill']].map(([l, tip], i) => sbtn(`data-set="flatten" data-v="${i}" data-flat="${i}"`, l, tip)).join('')}</div>`;
-  h += setting('st', 1, 16, 1, 'Strength: blocks each dab of Raise, Lower or Flatten moves at the brush\'s highest point', 'strength');
-  if (!S.second) h += setting('er', 1, MAX_EROSION, 1, 'How much rain falls: light weathering to deep gullies', 'erosion');
+  if (S.tool === T.FLATTEN) h += `<div class="grid3 flat">${[['Level', 'Fill the hollows and cut off the bumps'], ['Raise', 'Only fill the hollows, and leave the bumps'],
+    ['Lower', 'Only cut off the bumps, and leave the hollows']].map(([l, tip], i) => sbtn(`data-set="flatten" data-v="${i}" data-flat="${i}"`, l, tip)).join('')}</div>`;
+  h += setting('st', 1, 16, 1, 'Strength: how many blocks each dab of Raise, Lower or Flatten moves', 'strength');
+  if (!S.second) h += setting('er', 1, MAX_EROSION, 1, 'How much it rains. More rain makes deeper gullies', 'erosion');
   return h;
 }
 function heightPanel(pw) {
   return `<div class="hrow"><span class="val" id="hY"></span><span class="soft" id="hSea"></span></div>
-    ${slider('hS', S.bottomFor, S.topFor, 1, S.heightPaint, 'The height the Brush and Fill paint, up to the height limit (set in Map & edges)')}
+    ${slider('hS', S.bottomFor, S.topFor, 1, S.heightPaint, 'The height that Brush and Fill paint, up to the height limit (you set that in Map & edges)')}
     ${nudge('data-dh')}${shapingRows()}${whole()}` +
     buttonPair(pw, ['id="erAll"', 'Erode all', 'Erode all painted height at once (one undo step)'], ['id="fromBiomes"', 'From biomes', FROM_BIOMES_TIP]) +
-    help(S.dim === 2 ? 'Brush where land should float: its top height. Raise and Lower push it, Smooth evens it out, Erode weathers it. Eraser removes land.'
-      : 'Brush sets an exact height. Raise and Lower push it, Smooth evens it out, Erode weathers it. Unpainted land stays vanilla.');
+    help(S.dim === 2 ? 'Brush where you want land to float. The height is its top. Raise, Lower, Smooth and Erode shape it, and the eraser removes it.'
+      : 'The brush sets an exact height. Raise, Lower, Smooth and Erode shape it from there. Land you don\'t paint is left to Minecraft.');
 }
 /** Island tops, their thickness, the Nether's roof and the End's land depth (PainterScreen.islandShapePanel). */
 function islandPanel() {
   const roof = !S.sky && S.second && nether(), thick = S.thickness && !roof;
-  return `<div class="val" id="iV"></div>${slider('iS', S.bottomFor, S.topFor, 1, S.heightPaint, roof ? 'How high the roof hangs that the Brush and Fill paint'
-    : thick ? 'How deep the Brush and Fill make ' + (S.sky ? 'islands' : 'land') + ' hang' : 'How high the top of the island is that the Brush and Fill paint')}${nudge('data-di')}${shapingRows()}` +
+  return `<div class="val" id="iV"></div>${slider('iS', S.bottomFor, S.topFor, 1, S.heightPaint, roof ? 'How high the roof is that Brush and Fill paint'
+    : thick ? 'How deep the Brush and Fill make ' + (S.sky ? 'islands' : 'land') + ' hang' : 'How high the top of the island is that Brush and Fill paint')}${nudge('data-di')}${shapingRows()}` +
     (thick || roof ? '' : whole() + '<button id="erAll" title="Erode all island tops at once (one undo step)">Erode all</button>') +
-    help(roof ? 'The roof hangs at about Y 106 by itself. Paint it low for tunnels, high for great halls. Painted down to the floor it becomes solid rock: a wall. The bedrock on top always stays.'
-      : thick && !S.sky ? 'Thick land hangs deep in a rocky cone; thin land is a flat raft. Unpainted: 40 blocks.'
-      : thick ? 'Thick islands hang deep in a rocky cone; thin ones are flat rafts. Unpainted: 40 blocks.'
-      : 'Brush where an island should float: its top height. Raise a mountain on it, Lower a valley. Eraser removes island.');
+    help(roof ? 'The roof hangs at about Y 106 if you don\'t paint it. Paint it low for tunnels or high for big halls. If you paint it down to the floor, you get a wall of solid rock. The bedrock on top always stays.'
+      : thick && !S.sky ? 'Thin land is a flat raft, and thick land ends in a rocky cone. If you don\'t paint it, it\'s 40 blocks.'
+      : thick ? 'A thin island is a flat raft, and a thick one ends in a rocky cone. If you don\'t paint it, it\'s 40 blocks.'
+      : 'Brush where you want an island. The height is its top. Use Raise for a mountain on it, Lower for a valley, and the eraser to remove it.');
 }
 
 function amountPanel() {
@@ -709,16 +709,16 @@ function amountPanel() {
     ${slider('am', 0, MAX_UNDER, 250, amount(), '0% to 400% of normal, in steps of 25%')}
     <div class="grid3 presets3">${presets.map(([pv, l]) => sbtn(`data-amount="${pv}"`, l, pv / 10 + '%')).join('')}</div>`;
   if (v === V.ORES && S.sky) h += `<div class="lbl">Which ores</div><div class="grid2 mix">
-    ${sbtn('data-mix="false"', 'By height', 'Islands get the ores that occur at their height: mostly coal, iron and copper')}
-    ${sbtn('data-mix="true"', 'Full mix', 'Islands get every ore, deep ones (diamonds, redstone, gold) near their undersides')}</div>`;
-  const hint = v === V.ORES ? (S.sky ? (S.oreMix ? 'How much ore the islands hold, modded ores too. Full mix: every ore, squeezed into each island, deepest ores near the underside. Eraser = normal.'
-    : 'How much ore the islands hold, modded ores too. By height: each ore keeps its usual heights, so high islands mostly get coal, iron and copper. Eraser = normal.')
-    : 'How much ore lies underground: every ore, modded ones too, and the big copper and iron veins. Each ore keeps its usual depths. Eraser = normal.')
-    : v === V.CAVERNS ? "Huge halls between Y -50 and 28, tens of blocks wide and tall, under vanilla's caves. 100% = some; more joins them into vast open depths. Eraser = none."
-    : v === V.CHASMS ? 'Long cracks a few blocks wide that open at the surface and drop 30 to 100 blocks, narrowing to the bottom. 100% = a few; 300% = a crack along every line. Eraser = none.'
-    : v === V.CAVES ? (S.sky ? 'How many caves wind through the islands, kept well inside the rock so none opens through the top or the underside. Eraser = normal.'
-      : "How many caves run underground: fewer fills vanilla's caves in, more adds tunnels and caverns. The surface itself is left as it is. Eraser = normal.")
-      : (S.sky ? "How wide the islands' caves are. Eraser = normal." : "How wide caves are: small pinches vanilla's caves into narrow cracks, huge opens them into wide halls. Eraser = normal.");
+    ${sbtn('data-mix="false"', 'By height', 'Islands get the ores you\'d normally find at that height, so mostly coal, iron and copper')}
+    ${sbtn('data-mix="true"', 'Full mix', 'Islands get every ore, with the deep ones (diamonds, redstone, gold) near the underside')}</div>`;
+  const hint = v === V.ORES ? (S.sky ? (S.oreMix ? 'How much ore there is in the islands, also from mods. With Full mix every island has every ore, with the deepest ones near the underside. The eraser puts it back to normal.'
+    : 'How much ore there is in the islands, also from mods. With By height each ore stays at its usual height, so high islands mostly get coal, iron and copper. The eraser puts it back to normal.')
+    : 'How much ore there is underground. It counts for every ore, also from mods, and for the big copper and iron veins. Each ore stays at its usual depth. The eraser puts it back to normal.')
+    : v === V.CAVERNS ? "Huge halls between Y -50 and 28, tens of blocks wide and high, below the game's own caves. At 100% you get some, and with more they join up into one big open space. The eraser takes them away."
+    : v === V.CHASMS ? 'Long cracks, a few blocks wide, that are open at the surface and drop 30 to 100 blocks. 100% gives you a few and 300% as many as there can be. The eraser takes them away.'
+    : v === V.CAVES ? (S.sky ? 'How many caves there are in the islands. They stay well inside the rock, so they don\'t open at the top or the underside. The eraser puts it back to normal.'
+      : "How many caves there are underground. Fewer fills in the game's caves, more adds tunnels and caverns. It doesn't touch the surface. The eraser puts it back to normal.")
+      : (S.sky ? "How wide the caves in the islands are. The eraser puts it back to normal." : "How wide the caves are. Small squeezes the game's caves into narrow cracks, and huge opens them up into wide halls. The eraser puts it back to normal.");
   return h + help(hint);
 }
 
@@ -727,14 +727,14 @@ function cliffPanel(pw) {
   if (!S.archMode) return `<div class="swrow"><i class="sw" id="clSw"></i><span class="val" id="clV"></span></div>
     ${slider('cl', 0, 1000, 1, S.cliff, '10% (gentle steps) to 100% (sheer walls with overhangs)')}
     <div class="grid3 presets3">${[[300, 'Gentle'], [650, 'Steep'], [1000, 'Sheer']].map(([v, l]) => sbtn(`data-cliff="${v}"`, l, v / 10 + '%')).join('')}</div>` +
-    help('Paint over slopes: the land climbs in rock steps 9 to 17 blocks high, steeper the higher the %, with overhanging lips from 20% up. Flat ground stays flat. Eraser = no cliffs.');
+    help('Paint over a slope and it goes up in rock steps of 9 to 17 blocks. A higher % is steeper, and from 20% up the steps hang over a bit. Flat ground stays flat. The eraser takes the cliffs away.');
   const bw = Math.floor((pw - 12 - 4) / 2), full = ARCH_BLOCKS.every(([, n]) => textW(n) <= bw - 18);
   let h = `<div class="lbl">${S.archSelected ? 'Selected arch' : 'New arch'}</div>
-    <div class="hl" id="arV"></div>${slider('ar', 6, 120, 1, S.archRise, "How high the arch's middle stands over the ground")}
+    <div class="hl" id="arV"></div>${slider('ar', 6, 120, 1, S.archRise, "How high the middle of the arch is above the ground")}
     <div class="hl" id="atV"></div>${slider('at', 3, 24, 1, S.archThickness, 'How thick the rock is at the top (the legs are thicker)')}
     <div class="grid2 tg arches">${ARCH_BLOCKS.map(([id, n]) => toggleBtn(`data-arch="${id}"`, full ? n : SHORT[n] || n, archColor(id), 'Arch made of ' + n.toLowerCase())).join('')}</div>`;
   if (S.archSelected) h += `<button id="archRemove" class="small14" title="Delete this arch (Ctrl+Z brings it back)">Remove arch</button>`;
-  return h + help('Drag from one foot to the other (12 to 400 blocks). Click an arch to change it; the eraser removes one. Its legs reach down to the ground wherever it ends up.');
+  return h + help('Drag from one foot to the other (12 to 400 blocks). Click an arch to change it, or use the eraser to remove it. The legs always reach the ground, wherever they end up.');
 }
 function archColor(id) {
   return { 'minecraft:sandstone': 0xE3D39A, 'minecraft:red_sandstone': 0xC0662A, 'minecraft:terracotta': 0x9A5A41, 'minecraft:deepslate': 0x4D4D52, 'minecraft:calcite': 0xE6E6E0 }[id] ?? 0x8F8F8F;
@@ -757,12 +757,12 @@ function roadPanel() {
   let h = `<div class="val" id="rdV"></div>${slider('rd', 1, ROAD_MAX, 1, sel ? sel.width : S.roadWidth)}`;
   if (!sel) {
     h += snapToggle();
-    if (S.tool !== T.ROUTE) h += toggleBtn('id="hairT"', S.switchbacks ? 'Hairpins: on' : 'Hairpins: off', ACCENT, 'Roads drawn straight up a steep slope wind up it in hairpin bends (1 in 8 at most); gentle parts stay as drawn. Roads through a hill they cannot climb get a tunnel by themselves.', S.switchbacks);
+    if (S.tool !== T.ROUTE) h += toggleBtn('id="hairT"', S.switchbacks ? 'Hairpins: on' : 'Hairpins: off', ACCENT, 'A road that goes straight up a steep slope gets hairpin bends (1 in 8 at most). The gentle parts stay the way you drew them. If a hill is too steep to climb, the road gets a tunnel.', S.switchbacks);
   }
-  h += `<button id="styleEdit" title="Make a style of your own: mixed paving, lamps, hedges, trees, bridges and tunnels">Edit style</button>`;
-  if (sel) h += `<button id="styleAll"${all > 1 ? '' : ' disabled'} title="Every road here gets this style. Their widths stay. Ctrl+Z takes it back">Use for all roads</button>
+  h += `<button id="styleEdit" title="Make your own style, with your own paving, lamps, hedges, trees, bridges and tunnels">Edit style</button>`;
+  if (sel) h += `<button id="styleAll"${all > 1 ? '' : ' disabled'} title="Gives every road here this style. They keep their widths. Ctrl+Z takes it back">Use for all roads</button>
     <button id="roadRemove" title="Delete this road (Ctrl+Z brings it back)">Remove</button>`;
-  else h += `<button id="connect" title="Roads between all villages here, found by themselves: round mountains, over a bridge where that is shorter">Connect villages</button>`;
+  else h += `<button id="connect" title="Makes roads between all your villages. They go around mountains, and over a bridge where that's shorter">Connect villages</button>`;
   return h + `<div class="lbl">Style</div>` + searchList(ui.roadQuery);
 }
 /** The width of a river that is there already (PlacePanels.riverPanel). */
@@ -770,29 +770,29 @@ function riverRestylePanel() {
   const sel = S.pickedRoad;
   if (!sel || !sel.river) return help('Click a river on the map to change its width. Drag a node to bend it.');
   return `<div class="val">${sel.width} blocks</div>${slider('rw', 3, ROAD_MAX, 1, sel.width)}
-    <button id="roadRemove" title="Delete this river (Ctrl+Z brings it back)">Remove</button>` + help('The width at its source. It grows on the way down.');
+    <button id="roadRemove" title="Delete this river (Ctrl+Z brings it back)">Remove</button>` + help('How wide it is at the source. It gets wider on the way down.');
 }
 /** Villages: the game's or your own, then the settings of the next one or the picked one (PlacePanels.villagePanel). */
 function villagePanel(pw) {
   const v = S.village, bw = Math.floor((pw - 16) / 2);
-  let h = `<div class="cnt soft">${S.villages} placed</div><div class="grid2 tabs">${sbtn('data-vown="false"', 'Game', 'The villages of the game and of your mods, as they build them')}${sbtn('data-vown="true"', 'Own', 'Villages of your own making: which houses, how many, the layout, the streets, a wall')}</div>`;
+  let h = `<div class="cnt soft">${S.villages} placed</div><div class="grid2 tabs">${sbtn('data-vown="false"', 'Game', 'The villages of the game and your mods, just as they build them')}${sbtn('data-vown="true"', 'Own', 'Your own villages. You choose the houses, the streets, the wall and who lives there')}</div>`;
   if (!S.villageOwn) {
-    h += searchList(ui.villageQuery, 'vlist') + chestsBtn('as usual', 'Loot for all chests of this village, instead of their own: a table you made, or any of the game or a mod');
+    h += searchList(ui.villageQuery, 'vlist') + chestsBtn('as usual', 'What\'s in all chests of this village, instead of the usual loot. Pick a table you made, or one from the game or a mod');
     if (v.picked) h += `<button id="vRemove" title="Delete it (Ctrl+Z brings it back)">Remove</button>`;
-    return h + help(S.sky ? 'Click on an island to place a village there. It needs an island about 200 blocks across. Click one to change it, drag it to move it.'
-      : 'Click the map to place a village. Click one to change it, drag it to move it, the eraser removes it.');
+    return h + help(S.sky ? 'Click on an island to place a village there. The island has to be about 200 blocks across. Click a village to change it, or drag it to move it.'
+      : 'Click the map to place a village. Click one to change it, drag it to move it, or use the eraser to remove it.');
   }
-  h += searchList(ui.villageQuery, 'vlist') + `<button id="vEdit"${v.hasType ? '' : ' disabled'} title="The village maker: which houses and how many of each, the middle, the streets, the wall and the people">Edit houses</button>`;
+  h += searchList(ui.villageQuery, 'vlist') + `<button id="vEdit"${v.hasType ? '' : ' disabled'} title="Open the village maker, where you choose the houses, the streets, the wall and the people">Edit houses</button>`;
   const widest = Math.max(...LAYOUTS.map(([l]) => textW(l) + 6)), per = Math.max(1, Math.min(3, Math.floor((pw - 10) / (widest + 2))));
   h += `<div class="vlay" style="--per:${per}">${LAYOUTS.map(([l, tip], i) => sbtn(`data-vlayout="${i}"`, l, tip)).join('')}</div>
     <div class="hl" id="vhV"></div><input type="range" id="vh" min="0" max="1000" step="1" value="${Math.round(houseSlider(v.houses) * 1000)}" title="How many houses, as far as the land has room: a hamlet of 1 to a town of ${MAX_HOUSES}">
-    <div class="hl" id="vgV"></div>${slider('vg', 0, MAX_GAP, 1, v.gap, 'Room between one house and the next')}` +
-    chestsBtn('as usual', 'Loot for the chests in all its houses, instead of their own: a table you made, or any of the game or a mod');
+    <div class="hl" id="vgV"></div>${slider('vg', 0, MAX_GAP, 1, v.gap, 'How much room there is between the houses')}` +
+    chestsBtn('as usual', 'What\'s in the chests of all its houses, instead of the usual loot. Pick a table you made, or one from the game or a mod');
   if (v.own) h += `<button id="vVariation" title="The same village laid out in another way">Another variation</button>
-    <button id="vApart"${v.fit > 0 ? '' : ' disabled'} title="Its houses become buildings and its streets become roads, so you can move, turn and swap each one. The village stops laying itself out, and has no wall or villagers of its own then">Take apart</button>
+    <button id="vApart"${v.fit > 0 ? '' : ' disabled'} title="Its houses become buildings and its streets become roads, so you can move, turn and swap each one. It isn't a village any more then, so it has no wall or villagers of its own">Take apart</button>
     <button id="vRemove" title="Delete it (Ctrl+Z brings it back)">Remove</button>`;
-  return h + help(v.own && v.planEmpty ? v.layout === 4 ? 'No house fits: this layout needs a road of yours that passes the marker.' : 'No house fits here: the land is too steep, too wet or too full.'
-    : !v.own ? 'Pick a village to start from, then click the map. The houses stand where the map shows them.' : 'The houses stand where the map shows them. Drag the village to move it.');
+  return h + help(v.own && v.planEmpty ? v.layout === 4 ? 'No house fits here. For this layout you need a road that goes past the marker.' : 'No house fits here. It\'s too steep, too wet or too full.'
+    : !v.own ? 'Pick a village to start with, then click the map. The houses will stand where you see them on the map.' : 'The houses will stand where you see them on the map. Drag the village to move it.');
 }
 /** Scatter many's rows: the dimension's structures, or the own buildings that can be used (ScatterPanel.draw). */
 function scatterRows() {
@@ -807,13 +807,13 @@ function scatterShown() {
 /** Scatter many: tick what to spread, how dense, then Scatter (ScatterPanel). */
 function scatterPanel(pw) {
   const game = S.structureGameTab, half = Math.floor((pw - 16) / 2);
-  return `<div class="cnt soft" id="scN"></div><div class="grid2 tabs">${sbtn('data-stab="false"', 'Buildings', 'Your own buildings: .nbt, .schem and .litematic files')}${sbtn('data-stab="true"', 'Game', 'Structures of the game: villages, temples, ruins')}</div>
+  return `<div class="cnt soft" id="scN"></div><div class="grid2 tabs">${sbtn('data-stab="false"', 'Buildings', 'Your own buildings: .nbt, .schem and .litematic files')}${sbtn('data-stab="true"', 'Game', 'Structures from the game, like villages, temples and ruins')}</div>
     ${searchList(game ? ui.structureQuery : ui.buildingQuery, 'ticks')}
     <div class="grid2"><button id="scAll" title="Tick everything in the list (with a search: only what it found)">All</button><button id="scNone" title="Untick everything in the list (with a search: only what it found)">None</button></div>
-    <div class="hl" id="scV"></div><input type="range" id="scS" min="0" max="1000" step="1" value="${S.scatterSlider}" title="How many: further right is denser. The game itself builds about 1 per 400 x 400 blocks. Big ones need more room, so there can be fewer">
-    ${game ? toggleBtn('id="scBiomes"', 'Match biomes', 0x8FB36A, 'On: each structure only where the game or its mod has it, such as igloos in the snow. Off: any structure in any biome. Ships and sea ruins stay in the water either way', S.scatterBiomes) : ''}
+    <div class="hl" id="scV"></div><input type="range" id="scS" min="0" max="1000" step="1" value="${S.scatterSlider}" title="How many you get. Move it to the right for more. The game itself builds about 1 per 400 x 400 blocks. Big ones need more room, so you may get fewer of those">
+    ${game ? toggleBtn('id="scBiomes"', 'Match biomes', 0x8FB36A, 'If it\'s on, a structure only goes where the game or its mod would put it, so igloos go in the snow. If it\'s off, anything can go anywhere, but ships and sea ruins stay in the water', S.scatterBiomes) : ''}
     <button id="scGo" class="go"></button>
-    <div class="grid2"><button id="scShuffle" title="Take the last scatter away and spread anew with the settings above. What you moved or changed since stays">Shuffle</button><button id="scClear" title="Take the last scatter away. What you moved or changed since stays">Clear</button></div>
+    <div class="grid2"><button id="scShuffle" title="Take the last scatter away and try again with the settings above. If you moved or changed one, it stays">Shuffle</button><button id="scClear" title="Take the last scatter away. If you moved or changed one, it stays">Clear</button></div>
     <button id="scBack" title="Back to placing them one by one">Back</button>` + help(S.scatterHelp);
 }
 function fillTicks() {
@@ -846,9 +846,9 @@ function arenaPanel(pw) {
   const a = S.arena, iw = pw - 12, crystals = a.crystals + (a.crystals === 1 ? ' crystal' : ' crystals'), caged = ', ' + a.caged + ' caged';
   return `<div class="val">${esc(a.label)}</div><div class="soft">${a.pillars + (a.pillars === 1 ? ' pillar' : ' pillars')}</div>
     <div class="soft">${esc(textW(crystals + caged) <= iw ? crystals + caged : crystals)}</div><div class="soft">${esc(a.ground)}</div>
-    <button id="arenaChange" title="Move, add and take away pillars, or start from a ready-made arena">Change</button>
+    <button id="arenaChange" title="Move, add or remove pillars, or start with a ready-made arena">Change</button>
     ${a.set ? '<button id="arenaRemove" title="Back to the game\'s own arena">Remove</button>' : ''}` +
-    help('Click the map or Change to set up the fight. Calling the dragon back brings these pillars up again.');
+    help('Click the map or press Change to set up the fight. If you call the dragon back, these pillars come up again.');
 }
 /** The 3D sculpting row: a way into the 3D view, and what there is so far (PainterScreen.sculptPanel). */
 function sculptPanel() {
@@ -856,7 +856,7 @@ function sculptPanel() {
   return `<button id="sculptOpen" class="first18" title="Sculpt in the 3D view, around the middle of the map view">Open 3D view</button>
     <div class="val">${n === 0 ? 'Nothing yet' : n === 1 ? '1 shape' : n + ' shapes'}</div>
     ${n ? '<button id="sculptClear" title="Take all sculpting away (Ctrl+Z brings it back)">Remove all</button>' : ''}` +
-    help('Click the map to open the 3D view there. Carve caves, tunnels and overhangs, or build hills, pillars and rock bridges by hand. The world gets exactly the shapes you see.');
+    help('Click the map to open the 3D view there. You can carve caves and tunnels, or build hills, pillars and rock bridges. The world gets exactly the shapes you see.');
 }
 
 function roadsPanel(pw) {
@@ -871,54 +871,54 @@ function roadsPanel(pw) {
         <div class="namebox"><input id="nameIn" maxlength="24" placeholder="Type a name"><button id="dice" class="dice18" title="A random name"><i></i></button></div>`;
       const sbw = Math.max(textW('Off') + 10, Math.floor((pw - 12 - textW('Signposts') - 6) / 2)); // as in game
       h += `<div class="signs" style="--sbw:${sbw * G}px"><span>Signposts</span>
-        <button data-sign="true" title="Wooden signposts at road junctions and village entrances, pointing the way to named villages">On</button>
+        <button data-sign="true" title="Signposts at road junctions and village entrances that point the way to your villages">On</button>
         <button data-sign="false" title="No signposts in the world">Off</button></div>
-        <button id="namesBtn" title="See, add and remove the words and shapes that random names are made of">Name parts...</button>`;
-      return h + help(!sel ? 'Click a road, river or village on the canvas to name it. New villages get a name of their own; the dice gives a random one.'
-        : sel.kind === 'village' ? 'Shown on the map, on signposts that point the way, and as a title when a player walks in.'
-          : sel.kind === 'river' ? 'Shown on the map.' : 'Shown on the map, on junction signposts, and above the hotbar when a player steps onto it.');
+        <button id="namesBtn" title="See the words that random names are made of, and add or remove some">Name parts...</button>`;
+      return h + help(!sel ? 'Click a road, river or village on the map to name it. New villages get a random name, and the dice gives you another one.'
+        : sel.kind === 'village' ? 'You\'ll see it on the map, on signposts, and as a title when a player walks in.'
+          : sel.kind === 'river' ? 'You\'ll only see it on the map.' : 'You\'ll see it on the map, on signposts, and above the hotbar when a player steps onto the road.');
     }
     case 3: return `<div class="val" id="spV"></div>${S.spawn ? '<button id="spRemove" class="small14" title="Back to the automatic spawn">Remove</button>' : ''}` +
-      help(S.sky ? 'Click on an island: players first appear on its top, on the nearest safe block.'
-        : !S.spawn ? 'Click where players should first appear. Unset, they start on painted land near the middle.'
-          : 'Click to move it. Players appear on the nearest safe block: dry land, never in water or on leaves.');
+      help(S.sky ? 'Click on an island and players start on top of it, on the nearest safe block.'
+        : !S.spawn ? 'Click where you want players to start. If you don\'t, they start on painted land near the middle.'
+          : 'Click somewhere else to move it. Players start on the nearest safe block, never in water or in a tree.');
     case 2: return villagePanel(pw);
     case 1: {
       if (S.tool === T.RESTYLE) return riverRestylePanel();
-      const lava = S.lavaRiver, how = S.freehand ? 'Drag from the source ' + (lava ? 'downhill' : 'to the sea') + '; the line is smoothed into curves.'
+      const lava = S.lavaRiver, how = S.freehand ? 'Drag from the source ' + (lava ? 'downhill' : 'to the sea') + '. The line is smoothed when you let go.'
         : 'Click from the source ' + (lava ? 'downhill' : 'to the sea') + ', double-click or Enter to finish.';
-      return (nether() ? '' : `<div class="grid2 rkind">${[['false', 'Water', RIVER, 'Water river: flows downhill to the sea or into another river'],
-        ['true', 'Lava', LAVA, 'Lava river: a shallow channel of lava stepping downhill, with scorched rock banks; no trees, villages or bridges near it']].map(([v, l, c, tip]) =>
+      return (nether() ? '' : `<div class="grid2 rkind">${[['false', 'Water', RIVER, 'A normal river that runs downhill to the sea or into another river'],
+        ['true', 'Lava', LAVA, 'A river of lava that runs downhill between banks of scorched rock. No trees, villages or bridges near it']].map(([v, l, c, tip]) =>
         `<button data-lava="${v}" title="${esc(tip)}"><i class="sw" style="background:${hex(c)}"></i><span class="t">${l}</span></button>`).join('')}</div>`) + `
         <div class="lbl">${lava ? 'Lava width' : 'River width'}</div><div class="val" id="rwV"></div>${slider('rw', 3, ROAD_MAX, 1, S.riverWidth)}${snapToggle()}<div class="soft" id="rvN"></div>` +
-        help(lava ? how + ' Lava steps down the slope in a shallow channel with scorched rock banks. Nothing grows beside it; roads stop at it and villages keep away. End it on another lava river to join it.'
-          : S.sky ? how + ' It flows downhill across the island and pours off the edge as a waterfall.'
-            : how + ' End it on another river and it joins it as a tributary. ' + (S.freehand ? 'Start on a node to branch off it (Click points moves nodes).' : 'Drag a node to move it.') + ' Eraser removes one.');
+        help(lava ? how + ' The lava runs down the slope between banks of scorched rock. Nothing grows next to it, roads stop at it and villages keep away. End it on another lava river to join them.'
+          : S.sky ? how + ' It runs downhill across the island and falls off the edge.'
+            : how + ' End it on another river and it flows into it. ' + (S.freehand ? 'Start on a node to branch off it (Click points moves nodes).' : 'Drag a node to move it.') + ' Eraser removes one.');
     }
     default: return roadPanel();
   }
 }
-const snapToggle = () => toggleBtn('id="snapT"', S.snap ? 'Snap to nodes' : 'Snapping off', ACCENT, 'Lines snap to nodes, to other lines (adding a junction), to villages and the spawn point. N switches it; hold Alt to skip it once', S.snap);
+const snapToggle = () => toggleBtn('id="snapT"', S.snap ? 'Snap to nodes' : 'Snapping off', ACCENT, 'Lines snap to bends, to other lines (you get a junction there), to villages and to the spawn point. N switches it; hold Alt to skip it once', S.snap);
 
 /** Structures: your own buildings or the game's structures to place, then the settings of the next one or the picked one. */
 function structurePanel(pw) {
   const game = S.structureGameTab, sel = S.placeSel, building = sel ? sel.building : !game, tight = isTight();
-  const hlp = tight ? 'Click the map to place it. Drag one to move it, the eraser removes it.' : game
-    ? 'Click the map to place the structure picked. It is built as the game builds it, there, whatever the biome. Drag one to move it, click one to change it, the eraser removes one.'
-    : 'Click the map to place the building picked. Add .nbt, .schem or .litematic files (or drop them on this page) to keep them in your library. Drag one to move it, click one to change it, the eraser removes one.';
-  let h = `<div class="grid2 tabs">${sbtn('data-stab="false"', 'Buildings', 'Your own buildings: .nbt, .schem and .litematic files')}${sbtn('data-stab="true"', 'Game', 'Structures of the game: villages, temples, ruins')}</div>
+  const hlp = tight ? 'Click the map to place it. Drag one to move it, and use the eraser to remove it.' : game
+    ? 'Click the map to place it. The game builds it right there, whatever the biome is. Drag one to move it, click one to change it, and use the eraser to remove it.'
+    : 'Click the map to place it. Add .nbt, .schem or .litematic files (or drop them on this page) to keep them in your library. Drag one to move it, click one to change it, the eraser removes one.';
+  let h = `<div class="grid2 tabs">${sbtn('data-stab="false"', 'Buildings', 'Your own buildings: .nbt, .schem and .litematic files')}${sbtn('data-stab="true"', 'Game', 'Structures from the game, like villages, temples and ruins')}</div>
     <input class="search" id="q" placeholder="Search..." value="${esc(game ? ui.structureQuery || '' : ui.buildingQuery || '')}"><div class="list" id="list"></div>`;
   // Stacked when the two do not fit side by side (the game's own panel has one Open folder button here).
   if (!game) h += buttonPair(pw, ['id="bAdd"', 'Add files...', 'Your building library, kept in this browser: add .nbt, .schem or .litematic files (or drop them on this page)'],
     ['id="bDel"', 'Delete', 'Take the picked building file out of your library (buildings already placed stay in the painting)']);
   else h += `<button id="rsCycle" title="${esc(randomTip(S.randomStructures) + '. Click for the next choice (also under Map & edges)')}">${esc(randomOnes(pw))}</button>`;
-  h = h.replace('<div class="list" id="list"></div>', `<div class="list" id="list"></div><button id="scatterOpen" title="${game ? 'Fill the map with structures at random: which ones, how many, and whether they keep to their own biomes' : 'Fill the map with your buildings at random: which ones and how many'}">Scatter many</button>`);
+  h = h.replace('<div class="list" id="list"></div>', `<div class="list" id="list"></div><button id="scatterOpen" title="${game ? 'Spread lots of structures over the map. You choose which ones, how many, and if they stay in their own biomes' : 'Spread lots of your buildings over the map. You choose which ones and how many'}">Scatter many</button>`);
   h += `<div class="lbl">${sel ? 'Selected' : 'Next one'}</div>
     <button id="pTurn" title="${building ? 'Turn it a quarter clockwise' : 'Turn it a quarter clockwise (structures that pick their own turn may ignore it)'}"></button>`;
-  if (building) h += `<div class="grid2 tg">${toggleBtn('id="pMirror"', 'Mirror', ACCENT, 'Flip it front to back', S.placeMirror)}${toggleBtn('id="pLevel"', 'Level', 0x8FB36A, 'Level the ground under it into a pad that blends into the land (off: it stands on the land as it lies)', S.placeFlatten)}</div>
-    <div class="hl" id="plV"></div>${slider('pl', -32, 32, 1, S.placeLift, 'Raise it, or sink it into the ground (a cellar, a ship in the sand)')}`;
-  h += chestsBtn(building ? 'as saved' : 'as usual', building ? 'Loot for its chests, barrels and shulker boxes, rolled anew for every one: a table you made, or any of the game or a mod. Chests saved with things in them keep those'
-    : 'Loot for all its chests, instead of their own: a table you made, or any of the game or a mod');
+  if (building) h += `<div class="grid2 tg">${toggleBtn('id="pMirror"', 'Mirror', ACCENT, 'Flip it front to back', S.placeMirror)}${toggleBtn('id="pLevel"', 'Level', 0x8FB36A, 'Make the ground under it flat, blended into the land around it (off: it stands on the land as it is)', S.placeFlatten)}</div>
+    <div class="hl" id="plV"></div>${slider('pl', -32, 32, 1, S.placeLift, 'Raise it, or sink it into the ground, for a cellar or a ship in the sand')}`;
+  h += chestsBtn(building ? 'as saved' : 'as usual', building ? 'What\'s in its chests, barrels and shulker boxes. Pick a table you made, or one from the game or a mod. Chests that already have something in them keep that'
+    : 'What\'s in all its chests, instead of the usual loot. Pick a table you made, or one from the game or a mod');
   if (sel) h += `<button id="pRemove" title="Delete it (Ctrl+Z brings it back)">Remove</button>`;
   return h + help(hlp);
 }
@@ -928,31 +928,31 @@ const KIND_COLORS = [0x7FD1AE, 0x5B8FD6, 0x8FC866, 0xE3C98A, 0x9ACD6B, 0x5B8FD6,
   0x3F7FD0, 0xE0642A, 0xEFDCA4, 0x3EA04A, 0x6FB4F2, 0xC9B6E8, 0xB8D4F0];
 function templatesSetup(pw) {
   return `<div class="list" id="tlist"></div>
-    <button id="pgBuild" class="go" title="Starter worlds: tune the picked template with a live preview, then build it">${textW('Settings & build...') + 4 <= pw - 12 ? 'Settings &amp; build...' : 'Build...'}</button>
+    <button id="pgBuild" class="go" title="Pick a ready-made world, change its settings while you see what happens, and build it">${textW('Settings & build...') + 4 <= pw - 12 ? 'Settings &amp; build...' : 'Build...'}</button>
     <div class="lbl">Share code</div>` + buttonPair(pw, ['id="pgCopy"', 'Copy', 'Copy this painting as a code to send to a friend'],
     ['id="pgLoad"', 'Load', 'Load the painting code you copied (Ctrl+Z brings yours back)']) +
     `<div class="lbl">Painting file</div>` + buttonPair(pw, ['id="pgSave"', 'Save file', "Download this painting as a .landpaint file. To open it in game, drop it on the painter's window (or on Saves to keep it there); this page opens it too"],
     ['id="pgOpen"', 'Open...', 'Open a .landpaint painting file, or a text file holding a share code (you can also drop one on the page)']);
 }
 function imagesSetup(pw) {
-  let h = `<button id="sImport" title="Height and biome maps as PNG images: a drawn map becomes biomes, a height map becomes land, with its rivers and lakes">Import a picture...</button>` +
+  let h = `<button id="sImport" title="Turn a PNG into land. A map you drew becomes biomes, a height map becomes hills and mountains, both with rivers and lakes">Import a picture...</button>` +
     help('Or drop a PNG on this page.') + '<div class="lbl">Trace</div>';
-  if (!ui.trace) h += help('An imported picture can lie faintly over the map, to paint along.');
+  if (!ui.trace) h += help('You can see an imported picture faintly over the map and paint along it.');
   else h += `<div class="grid2 trace">${sbtn('data-trace="false"', 'Off', 'Hide the picture (T)')}${sbtn('data-trace="true"', 'Show', 'Show ' + (ui.trace.name || 'the picture') + ' faintly over the map, to trace it by hand (T)')}</div>`;
   return h + '<div class="lbl">Export as PNG</div>' + buttonPair(pw, ['id="sExpH"', 'Heights', 'Save the heights as a grey PNG'],
     ['id="sExpB"', 'Biomes', 'Save the biomes as a coloured PNG', !S.biomes.length]);
 }
-const RULES = [['Vanilla', 'normal Minecraft terrain, blended into yours'], ['Ocean', 'endless ocean'], ['Repeat', 'the painting again and again, blended where copies meet'],
-  ['Mirror', 'the painting mirrored, so its edges always meet'], ['Void', 'nothing at all']];
+const RULES = [['Vanilla', 'normal Minecraft land, blended into yours'], ['Ocean', 'endless ocean'], ['Repeat', 'your painting again and again, blended where the copies meet'],
+  ['Mirror', 'your painting mirrored, so the edges always fit'], ['Void', 'nothing at all']];
 function mapSetup(pw) {
   const iw = pw - 12, size = sizeText(S.w * S.bpp) + ' × ' + sizeText(S.h * S.bpp);
-  return `<button id="mSize" title="Painted area and detail: any width and height up to 131k blocks">${esc(textW('Size: ' + size + '...') + 4 <= iw ? 'Size: ' + size + '...' : size)}</button>
+  return `<button id="mSize" title="How big the map is and how fine you can paint, up to 131k blocks a side">${esc(textW('Size: ' + size + '...') + 4 <= iw ? 'Size: ' + size + '...' : size)}</button>
     <div class="lbl">Outside the map</div><div class="grid2 rules">${RULES.map((r, i) => i).filter(i => !(i === 1 && S.dim === 2)).map((i, k) => `<button data-rule="${i}" title="${esc(ruleTip(i))}"${k === 4 ? ' class="span2"' : ''}>${ruleName(i)}</button>`).join('')}</div>
     <div class="lbl nw">Random structures</div><div class="grid2 rstr">${[0, 2, 1].map(i => `<button data-rs="${i}" title="${esc(randomTip(i))}"${i === 1 ? ' class="span2"' : ''}>${RANDOM_LABELS[i]}</button>`).join('')}</div>
-    <div class="hl" id="egV"></div>${slider('eg', 0, 512, 1, Math.min(512, S.edge), 'How far past the canvas your land runs on while it blends into what lies outside, in blocks; tall edges get more room. 0 is a hard cut')}
-    <div class="hl" id="hlL"></div>${slider('hl', S.minHeightLimit, S.maxY, 1, S.heightLimit, "Height limit: no tool paints land above this Y and peaks round off just under it. Vanilla's mountains reach about Y 250; up to the build limit")}
-    <div class="hl" id="smV"></div>${slider('sm', 0, 100, 1, S.smooth, '0% keeps pixel steps sharp, 100% rounds hills and coasts')}
-    <button id="mLoot" title="Your own loot tables: which items, how likely, how many. For one structure or village, or in place of the game's in the whole world">${textW('Chest loot...') + 4 <= iw ? 'Chest loot...' : 'Loot...'}</button>
+    <div class="hl" id="egV"></div>${slider('eg', 0, 512, 1, Math.min(512, S.edge), 'How many blocks your land runs on past the edge while it blends into what\'s outside. High mountains get more room. 0 is a hard cut')}
+    <div class="hl" id="hlL"></div>${slider('hl', S.minHeightLimit, S.maxY, 1, S.heightLimit, "Height limit: you can't paint land higher than this Y, and peaks round off just below it. Minecraft's own mountains go up to about Y 250. You can raise it to the build limit")}
+    <div class="hl" id="smV"></div>${slider('sm', 0, 100, 1, S.smooth, 'At 0% you keep the sharp edges of your pixels, at 100% hills and coasts are nicely rounded')}
+    <button id="mLoot" title="Choose what's in the chests. You make a table once and use it for one structure, one village or the whole world">${textW('Chest loot...') + 4 <= iw ? 'Chest loot...' : 'Loot...'}</button>
     <button id="mClear" class="clear" title="Erase everything and go back to Templates (Ctrl+Z brings it back)"></button>`;
 }
 
@@ -961,14 +961,14 @@ const RANDOM_LABELS = ['All', 'Underground only', 'None'], RANDOM_WORDS = ['all'
 const ruleName = i => i === 1 && S.dim === 1 ? 'Lava sea' : RULES[i][0];
 const ruleTip = i => 'Outside the map: ' + (i === 0 && S.dim ? "the game's own " + ['Overworld', 'Nether', 'End'][S.dim] + ', blended into yours' : i === 1 && S.dim === 1 ? 'endless lava under the roof' : RULES[i][1]);
 function randomTip(r) {
-  if (S.dim === 1) return 'Random structures on painted land: ' + ['all, as in a normal Nether: fortresses, bastions, ruined portals, fossils',
-    'only fortresses and what lies hidden (fossils). No bastions or ruined portals but what you place',
-    'none but what you place. Fortresses stay in every setting: without blaze rods nobody gets to the End'][r];
-  if (S.dim === 2) return 'Random structures on painted land: ' + ['all, as in a normal End: End cities with their ships',
-    'only hidden ones of other mods. No End cities but what you place', 'none but what you place. The way home and the gateways always stay'][r];
-  return 'Random structures on painted land: ' + ['all, wherever the game or a mod puts them, as in a normal world',
-    'only hidden ones (mineshafts, trial chambers, ancient cities, dungeons). Nothing on the surface but what you place',
-    'none but what you place. Strongholds stay in every setting: they are the way to the End'][r];
+  if (S.dim === 1) return 'Random structures on painted land: ' + ['everything, like in a normal Nether (fortresses, bastions, ruined portals and fossils)',
+    'only fortresses and hidden things (fossils). You only get the bastions and ruined portals you place yourself',
+    'only what you place yourself. Fortresses always stay, because you need blaze rods to get to the End'][r];
+  if (S.dim === 2) return 'Random structures on painted land: ' + ['everything, like in a normal End, so End cities with their ships',
+    'only hidden ones from other mods. You only get the End cities you place yourself', 'only what you place yourself. The way home and the gateways always stay'][r];
+  return 'Random structures on painted land: ' + ['everything the game and your mods would build, like in a normal world',
+    'only hidden ones (mineshafts, trial chambers, ancient cities, dungeons). On the surface you only get what you place yourself',
+    'only what you place yourself. Strongholds always stay, because you need them to get to the End'][r];
 }
 function randomOnes(pw) {
   const full = 'Random ones: ' + RANDOM_WORDS[S.randomStructures];
@@ -983,13 +983,13 @@ function regionPanel(pw) {
   if (sel) {
     h += `<div class="lbl">Name</div><div class="namebox"><input id="rgName" maxlength="32" placeholder="Type a name"><button id="rgDice" class="dice18" title="A random name"><i></i></button></div>
       <div class="lbl">Second line</div><input id="rgLine" class="rgline" maxlength="40" placeholder="Optional">
-      <div class="rcolors">${REGION_COLORS.map(c => `<button data-rcolor="${c}" title="Colour on the map and of the name in game" style="--c:${hex(c)}"></button>`).join('')}</div>
-      <div class="rgrow"><button id="rgRules" title="What is different here: random structures, monsters, animals, single mobs and ores">${sel.rules ? 'Rules (' + sel.rules + ')...' : 'Rules...'}</button><button id="rgDel" title="Delete this region (Ctrl+Z brings it back)">Delete</button></div>`;
+      <div class="rcolors">${REGION_COLORS.map(c => `<button data-rcolor="${c}" title="The colour on the map, and of the name in the game" style="--c:${hex(c)}"></button>`).join('')}</div>
+      <div class="rgrow"><button id="rgRules" title="Make things different in this region: structures, monsters, animals, single mobs and ores">${sel.rules ? 'Rules (' + sel.rules + ')...' : 'Rules...'}</button><button id="rgDel" title="Delete this region (Ctrl+Z brings it back)">Delete</button></div>`;
   }
   if (S.regionCount) h += `<div class="list rlist" id="rlist"></div>`;
-  h += `<button id="namesBtn" title="See, add and remove the words and shapes that random names are made of">Name parts...</button>`;
+  h += `<button id="namesBtn" title="See the words that random names are made of, and add or remove some">Name parts...</button>`;
   return h + help(!S.regionCount
-    ? 'Drag around an area to make it a region, then type its name. The name pops up in game when a player walks in. The land itself does not change.'
+    ? 'Drag around an area to make it a region, then type its name. The name pops up when a player walks in. The land itself doesn\'t change.'
     : !sel ? 'Drag around an area for a new region, or click one to change it.'
       : 'Shift-drag adds to it, Ctrl-drag cuts from it. The brush paints more of it.');
 }
@@ -997,7 +997,7 @@ function regionPanel(pw) {
 function fillRegions() {
   const l = $('rlist'); if (!l) return;
   const rows = [['0', '+ New region', 0xFFFFFF, 'The brush and Fill start a new region'],
-    ...S.regions.map((r, i) => [String(i + 1), r.name, r.color, r.name + (r.here ? ': change it, or paint more of it with the brush' : ': not on this map yet, paint it with the brush')])];
+    ...S.regions.map((r, i) => [String(i + 1), r.name, r.color, r.name + (r.here ? ': change it, or paint more of it with the brush' : ': it isn\'t on this map yet, paint it with the brush')])];
   const key = JSON.stringify([rows, S.pickedRegion]);
   if (l.dataset.k === key) return;
   l.dataset.k = key;
@@ -1292,7 +1292,7 @@ function bindInput() {
   });
   $('chipOverlay').onclick = () => call(() => E.action('overlay'));
   $('chipImage').onclick = toggleTrace;
-  $('chipOverlay').title = 'How strongly the other layers show under this one: biome colours and borders, water edges (O)';
+  $('chipOverlay').title = 'How much you see of the other layers under this one, like biome colours and the edge of the water (O)';
   $('busyStop').onclick = () => ui.busy && ui.busy.stop();
   bindMap();
   document.addEventListener('keydown', onKey);
@@ -1519,8 +1519,8 @@ function openNameParts() {
       <div class="nslots" id="npSlots"></div><div class="nentries" id="npEntries"></div>
       <div class="nexhead"><span class="lbl">Examples</span><button id="npMore" title="Other examples">More</button></div><div class="nex" id="npEx"></div></div></div>`,
     `<button id="npUndo" title="Take back the last change (Ctrl+Z)">Undo</button><button id="npReset">Reset list</button>
-     <button id="npCopy" title="Copy every list as text, to share with other players or keep">Copy all</button>
-     <button id="npPaste" title="Paste copied lists in place of these, or a plain list of words into the open list">Paste</button><span class="grow"></span>`,
+     <button id="npCopy" title="Copy all lists as text, to keep or to share with other players">Copy all</button>
+     <button id="npPaste" title="Paste lists that someone copied in place of these, or paste a plain list of words into the open one">Paste</button><span class="grow"></span>`,
     { w: 460, h: 290, back: 'Done', head: '<span class="grow"></span><span class="soft" id="npSub">for every painting</span><span class="npmsg" id="npMsg" hidden></span>' });
   const flash = m => {
     if (!m) return;
@@ -1545,7 +1545,7 @@ function openNameParts() {
     en.innerHTML = v.entries.length ? v.entries.map(x => cur.shapes
       ? `<div class="nshape${x.own ? ' own' : ''}"><span class="st">${shapeHtml(x.shown)}</span><button class="often o${x.often}" data-often="${esc(x.e)}" title="How often this shape comes up. Click to change">${['rare', 'normal', 'often'][x.often]}</button><button class="x" data-rm="${esc(x.e)}" title="${esc('Remove ' + x.shown)}"></button></div>`
       : `<span class="chip${x.own ? ' own' : ''}">${esc(x.e)}<button class="x" data-rm="${esc(x.e)}" title="${esc('Remove ' + x.shown)}"></button></span>`).join('')
-      : `<div class="nempty">${v.count === 0 ? 'Empty: the built-in names step in' : 'Not in the list yet. Enter adds it'}</div>`;
+      : `<div class="nempty">${v.count === 0 ? 'It\'s empty, so the built-in names are used' : 'It isn\'t in the list yet. Press Enter to add it'}</div>`;
     en.scrollTop = keepScroll ? top : 0;
     $('npUndo').disabled = !v.canUndo;
     const rs = $('npReset'); rs.disabled = v.builtIn; rs.title = 'Back to the built-in ' + cur.title.toLowerCase() + '. Undo brings yours back';
@@ -1570,7 +1570,7 @@ function openNameParts() {
   $('npUndo').onclick = () => { const m = E.namesUndo(); if (m) changed(m); };
   $('npReset').onclick = () => changed(E.namesReset(ui.namesPart));
   $('npCopy').onclick = async () => {
-    try { await navigator.clipboard.writeText(E.namesCopy()); flash('Copied. Others can paste it here'); } catch (x) { flash('Could not copy: the browser said no'); }
+    try { await navigator.clipboard.writeText(E.namesCopy()); flash('Copied. Someone else can paste it here'); } catch (x) { flash('Couldn\'t copy: the browser said no'); }
   };
   $('npPaste').onclick = async () => {
     let t;
@@ -1877,7 +1877,7 @@ function updateChips() {
   const hint = $('hint'), noIsles = !setup && S.sky && !S.hasIslands;
   hint.hidden = !noIsles;
   if (noIsles) {
-    const lines = wrapLines(S.view === V.HEIGHT ? 'Brush where an island should float' : 'No islands yet: paint them in the Island shape layer', Math.max(40, vpW - 14));
+    const lines = wrapLines(S.view === V.HEIGHT ? 'Brush where an island should float' : 'No islands yet. Paint some in the Island shape layer', Math.max(40, vpW - 14));
     hint.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
     place(hint, 3, vpW < 220 ? 31 : 17, Math.max(...lines.map(textW)) + 8);
   }
@@ -2207,19 +2207,19 @@ function areaPanel() {
   if (!S.areaCount) {
     const heightLike = S.view === V.HEIGHT;
     return `${selectModeRows()}<div>Nothing selected</div>` + (heightLike
-      ? `<div>Match height <span class="val" id="tolV"></span></div>${slider('selTol', 0, 20, 1, 2, 'How far a height may differ from the one you click and still be selected')}` : '') +
-      `<p class="soft">Click an area on the canvas: it selects every connected pixel of the same value on the layer you see (a biome, a lake, a plateau). Shift adds, Ctrl removes, Esc clears. Then set its biome, ground and densities here; brushes paint only inside it.</p>`;
+      ? `<div>Match height <span class="val" id="tolV"></span></div>${slider('selTol', 0, 20, 1, 2, 'How much a height may differ from the one you click and still count as the same')}` : '') +
+      `<p class="soft">Click an area on the map to select everything connected that has the same value on this layer, like a biome, a lake or a plateau. Shift adds, Ctrl removes, Esc clears it. After that you can change the whole area here, and your brushes only paint inside it.</p>`;
   }
   const head = '';
   if (ui.selPick) return head + `<input class="search" id="aq" placeholder="Search..." value="${esc(ui.areaQuery || '')}"><div class="list" id="alist"></div>
     <button id="selBack" title="Back to the selection's settings (Esc)">Back</button>`;
  return head + selectModeRows() + areaActions() + `<button class="pick" data-selpick="biome" id="aBiome" title="Change the biome of the whole area"></button>
     <button class="pick" data-selpick="ground" id="aGround" title="Change the floor block of the whole area"></button>
-    <button id="mkRegion" title="Give this area a name that pops up in game when a player walks in">Make a region</button>` +
+    <button id="mkRegion" title="Give this area a name that pops up when a player walks in">Make a region</button>` +
     AREA_DEN.map(([k, n, max, step, tip]) => `<div class="aden"><span>${n}</span><span class="val" id="aV_${k}"></span>
       <input type="range" data-aden="${k}" id="aS_${k}" min="0" max="${max}" step="${step}" title="${esc(tip)}"></div>`).join('') +
     `<div id="aH"></div><div class="grid4">${[-10, -1, 1, 10].map(d => `<button data-ash="${d}" title="Raise or lower the painted height of the whole area by ${Math.abs(d)} ${Math.abs(d) === 1 ? 'block' : 'blocks'}">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div>
-    <p class="soft">Brushes paint only inside the selection. Shift-click adds, Ctrl-click removes, Esc clears.</p>`;
+    <p class="soft">Your brushes only paint inside the selection. Shift-click adds, Ctrl-click removes, Esc clears.</p>`;
 }
 function updateAreaPanel() {
   const a = JSON.parse(E.areaInfo());
@@ -2372,7 +2372,7 @@ function runJob(title, msg, onDone, onProgress) {
   const w = new Worker(WORKER_URL);
   const started = performance.now();
   if (!onProgress) { $('busy').hidden = false; $('busyText').textContent = title + '… 0%  (Esc stops)'; $('busyBar').style.width = '0'; }
-  ui.busy = { stop: () => { w.terminate(); finish(); toast('Stopped: nothing changed'); } };
+  ui.busy = { stop: () => { w.terminate(); finish(); toast('Stopped, nothing has changed'); } };
   const finish = () => { ui.busy = null; $('busy').hidden = true; };
   w.onmessage = e => {
     const d = e.data;
@@ -2462,7 +2462,7 @@ const stepperHtml = (key, value, down, up, tip) => `<span class="istep" title="$
 const imgSizeName = b => b <= 0 ? 'Fit canvas' : b + (b === 1 ? ' block' : ' blocks') + ' / px';
 function drawImages() {
   if (!(dlg.open && dlg.querySelector('.imgs'))) {
-    dialog('Images', `<div class="imgs"><div class="iexp"><button id="iExpH" title="Save the painted heights as a 16-bit PNG (exact, loads back 1:1)"></button><button id="iExpB" title="Save the painted biomes as a colour PNG with every biome named inside"></button><button id="iOpen" title="Open a PNG from this device: it joins the list on the left (you can also drop PNG files on the page)"></button></div><div class="imain" id="iMain"></div></div>`,
+    dialog('Images', `<div class="imgs"><div class="iexp"><button id="iExpH" title="Save your heights as a 16-bit PNG. It loads back exactly as it was"></button><button id="iExpB" title="Save your biomes as a colour PNG. The names of the biomes are saved inside it"></button><button id="iOpen" title="Open a PNG from this device: it joins the list on the left (you can also drop PNG files on the page)"></button></div><div class="imain" id="iMain"></div></div>`,
       `<span class="istat" id="iStat"></span><span class="grow"></span>`,
       { w: 420, h: 280, head: '<span class="grow"></span><span class="soft ihint">Drop PNG files on this page</span>', main: '<button class="go" id="iImport">Import</button>' });
     dlg.querySelector('[data-close]').title = 'Back to the painter';
@@ -2483,7 +2483,7 @@ function drawImages() {
   const ib = $('iImport'); ib.disabled = !ok;
   ib.title = ok ? (img.biomes ? (img.rows.some(r => r.water) ? 'Paint these biomes, rivers, lakes and sea onto the canvas (one undo step)' : 'Paint these biomes onto the canvas (one undo step)')
     : img.riverCount > 0 ? 'Set these heights on the canvas, with rivers (one undo step)' : 'Set these heights on the canvas (one undo step)')
-    : !img ? 'Pick an image first' : 'Give at least one colour a biome or make it water';
+    : !img ? 'Pick an image first' : 'Give at least one colour a biome, or make it water';
   const main = $('iMain');
   if (img && img.checking && img.picking < 0) { main.className = 'imain checking'; return drawCheck(); }
   main.className = 'imain';
@@ -2501,18 +2501,18 @@ function drawImages() {
   const facts = [`${a.sw} × ${a.sh} px`, `${a.bits}-bit ${a.grey ? 'grey' : 'colour'}${a.scale > 1 ? ', read at 1/' + a.scale : ''}`,
     `Covers ${si.cw} × ${si.ch} of ${si.mw} × ${si.mh} canvas px`, a.range ? 'Height map from this painter' : a.swatches.some(x => x.legend) ? 'Biome map from this painter' : ''].filter(Boolean);
   let h = `<div class="ihead" style="--ts:${ts}"><button class="ithumb" id="iThumb" title="${img.biomes
-      ? 'Open the image large: see what becomes rivers, lakes and sea, and click colours to make them water'
-      : 'Open the image large: see the rivers routed down its valleys'}"><img src="${img.url}" alt="" style="width:${tw * G}px;height:${th * G}px"><canvas id="iHl" hidden style="width:${tw * G}px;height:${th * G}px"></canvas></button><div class="ifacts soft">${facts.map(esc).join('<br>')}</div></div>
-    <div class="imode"><button data-imode="0" class="${img.biomes ? '' : 'on'}" title="Brightness becomes height: black low, white high">As height</button><button data-imode="1" class="${img.biomes ? 'on' : ''}" title="Each colour becomes a biome you choose">As biomes</button></div>
-    <div class="irow"><span class="lbl">Size</span>${stepperHtml('size', imgSizeName(IMG_SIZES[img.size]), img.size > 0, img.size < IMG_SIZES.length - 1, 'How big the image becomes in the world: blocks per pixel of the file, or fitted to the canvas')}</div>`;
+      ? 'See the image large, with what becomes rivers, lakes and sea. Click a colour to turn it into water'
+      : 'See the image large, with the rivers in its valleys'}"><img src="${img.url}" alt="" style="width:${tw * G}px;height:${th * G}px"><canvas id="iHl" hidden style="width:${tw * G}px;height:${th * G}px"></canvas></button><div class="ifacts soft">${facts.map(esc).join('<br>')}</div></div>
+    <div class="imode"><button data-imode="0" class="${img.biomes ? '' : 'on'}" title="The brightness is the height. Black is low, white is high">As height</button><button data-imode="1" class="${img.biomes ? 'on' : ''}" title="Each colour becomes a biome you choose">As biomes</button></div>
+    <div class="irow"><span class="lbl">Size</span>${stepperHtml('size', imgSizeName(IMG_SIZES[img.size]), img.size > 0, img.size < IMG_SIZES.length - 1, 'How big the image gets in the world: a number of blocks per pixel, or fitted to the canvas')}</div>`;
   const info = `${si.wb} × ${si.hb} blocks`;
   if (si.over) {
     const gs = si.grown;
     h += `<div class="isize"><span class="${img.grow ? 'soft' : 'warn'}">${info}</span><button class="igrow" id="iGrow" title="${img.grow
       ? `The canvas grows to ${gs[0] * gs[2]} × ${gs[1] * gs[2]} blocks (${gs[2]} blocks per pixel)${si.capped ? ', the largest there is: the rest is cut' : ''}. Click to cut the image at the canvas edge instead`
-      : 'Only the middle of the image fits the canvas. Click to grow the canvas to hold all of it'}">${img.grow ? '[x]' : '[ ]'} Grow canvas</button></div>`;
+      : 'Only the middle of the image fits the canvas. Click to make the canvas big enough for all of it'}">${img.grow ? '[x]' : '[ ]'} Grow canvas</button></div>`;
   } else h += `<div class="isize"><span class="soft">${info}${IMG_SIZES[img.size] <= 0 ? '' : ', fits the canvas'}</span></div>`;
-  const widthRow = () => `<div class="iwrow"><span class="lbl">Width</span>${stepperHtml('width', img.riverWidth ? img.riverWidth + ' blocks' : 'Auto', img.riverWidth > 0, img.riverWidth < ROAD_MAX, 'River width: Auto follows each river\'s width in the image')}<button id="iCheck" title="Check water: the image large, with what becomes rivers, lakes and sea">Check</button></div>`;
+  const widthRow = () => `<div class="iwrow"><span class="lbl">Width</span>${stepperHtml('width', img.riverWidth ? img.riverWidth + ' blocks' : 'Auto', img.riverWidth > 0, img.riverWidth < ROAD_MAX, 'How wide the rivers are. Auto takes the width they have in the image')}<button id="iCheck" title="Check the image large, with what becomes rivers, lakes and sea">Check</button></div>`;
   if (!img.biomes) {
     const span = S.maxY - S.minY, lo = Math.min(img.low, img.high), hi = Math.max(img.low, img.high);
     const sea = img.low < S.sea && img.high > S.sea ? `Sea level (Y ${S.sea}) is at ${Math.round(100 * (S.sea - img.low) / (img.high - img.low))}% grey`
@@ -2520,7 +2520,7 @@ function drawImages() {
     h += `<div class="iheights"><span class="lbl">Black = Y ${img.low}</span><input type="range" id="iLow" min="${S.minY}" max="${S.maxY}" value="${img.low}" title="Height of black pixels">
       <span class="lbl">White = Y ${img.high}</span><input type="range" id="iHigh" min="${S.minY}" max="${S.maxY}" value="${img.high}" title="Height of white pixels">
       <span class="soft">${esc(sea)}</span>
-      <div class="irivers"><span class="lbl">Rivers</span>${RIVER_COUNT_NAMES.map((n, i) => `<button data-rc="${i}" class="${img.riverCount === i ? 'on' : ''}" title="${i === 0 ? 'No rivers' : 'Rivers run where water would flow down these heights, out at the image edge or into the sea'}">${n}</button>`).join('')}</div>
+      <div class="irivers"><span class="lbl">Rivers</span>${RIVER_COUNT_NAMES.map((n, i) => `<button data-rc="${i}" class="${img.riverCount === i ? 'on' : ''}" title="${i === 0 ? 'No rivers' : 'Rivers go where the water would run down, to the sea or the edge of the image'}">${n}</button>`).join('')}</div>
       ${img.riverCount > 0 ? widthRow() + `<span class="soft" id="iSum">${esc(waterSummary())}</span>` : ''}</div>`;
     void lo; void hi; void span;
   } else {
@@ -2528,12 +2528,12 @@ function drawImages() {
     const head = a.approx ? `Picture: ${img.rows.length} colour groups` : a.distinct > img.rows.length ? `${img.rows.length} of ${a.distinct} colours` : img.rows.length + (img.rows.length === 1 ? ' colour' : ' colours');
     const total = Math.max(1, a.opaque);
     const water = img.rows.some(r => r.water);
-    h += `<div class="icols"><div class="ichead"><span class="lbl">${esc(head)}</span><button id="iGuess"${blanks ? '' : ' disabled'} title="Give every blank colour the biome whose map colour is closest (you can change each one)">Guess all</button></div>
+    h += `<div class="icols"><div class="ichead"><span class="lbl">${esc(head)}</span><button id="iGuess"${blanks ? '' : ' disabled'} title="Give every blank colour the biome that looks most like it. You can still change each one">Guess all</button></div>
       <div class="irows">${img.rows.map((r, i) => {
         const share = 100 * r.pixels / total, pct = share >= 10 ? share.toFixed(0) + '%' : share.toFixed(1) + '%';
         const sw2 = r.water ? waterSw() : r.around ? aroundSw() : r.biome ? `<i class="sw" style="background:${hex(imgColour(r.biome))}"></i>` : '';
         return `<button class="irow2" data-pick="${i}" title="${pct} of the image. Click to choose its biome"><i class="sw" style="background:${hex(r.rgb)}"></i><span class="gt">&gt;</span>${sw2}<span class="nm${r.water || r.around || r.biome ? '' : ' warn'}">${esc(imgName(r))}</span><span class="pct">${pct}</span></button>`;
-      }).join('')}${!water && img.rows.length < 12 ? '<p class="soft itip">Tip: a colour set to Water becomes rivers, lakes and sea</p>' : ''}</div>
+      }).join('')}${!water && img.rows.length < 12 ? '<p class="soft itip">Tip: set a colour to Water and it becomes rivers, lakes and sea</p>' : ''}</div>
       ${water ? `<div class="iwater"><span class="soft" id="iSum">${esc(waterSummary() ? 'Water: ' + waterSummary() : 'Water')}</span>${widthRow()}</div>` : ''}</div>`;
   }
   det.innerHTML = h;
@@ -2642,7 +2642,7 @@ function pollCheck() {
     if (d.progress !== undefined) return;
     w.terminate();
     if (job.checkJob && job.checkJob.w === w) job.checkJob = null;
-    if (d.error) return toast('Could not work out the water: ' + d.error);
+    if (d.error) return toast('Couldn\'t work out the water: ' + d.error);
     const info = JSON.parse(d.extra);
     job.check = { key, argb: new Int32Array(d.result), w: info.w, h: info.h, summary: info.summary };
     if (img !== job || !dlg.open) return;
@@ -2662,7 +2662,7 @@ function drawCheck() {
   pollCheck();
   const c = img.check && img.check.key === checkKey() ? img.check : null, main = $('iMain');
   if (!main.querySelector('#ck')) {
-    const head = img.biomes ? 'Click a colour on the map to make it water, or land again' : 'Rivers routed down the height map\'s valleys';
+    const head = img.biomes ? 'Click a colour on the map to turn it into water, or back into land' : 'Rivers that follow the valleys of the height map';
     const legend = img.biomes ? LEGEND(IMG_RIVER, 'River') + LEGEND(IMG_LAKE, 'Lake') + LEGEND(IMG_SEA, 'Sea') : LEGEND(IMG_RIVER, 'River');
     main.innerHTML = `<div class="ckhead"><span>${head}</span><button class="go" id="ckDone" title="Back to the colour list">Done</button></div><div class="cklegend soft">${legend}<span id="ckSum"></span></div>
       <div class="ckwrap"><canvas id="ck" class="ck"></canvas><div id="ckTip" class="cktip" hidden></div><div id="ckBusy" class="ckbusy" hidden>Finding water...</div></div>`;
@@ -2673,7 +2673,7 @@ function drawCheck() {
     };
     const rowIndex = rgb => E.imageRowFor(new Int32Array(img.rows.map(r => r.rgb)), rgb);
     cv.onpointermove = e => {
-      if (!img.biomes) { tip.hidden = true; cv.title = 'Rivers start where enough land drains together and run out at the image edge or the sea'; return; }
+      if (!img.biomes) { tip.hidden = true; cv.title = 'Rivers start where enough water comes together, and end in the sea or at the edge of the image'; return; }
       const [x, y] = at(e), rgb = E.imagePixel(x, y);
       if (rgb < 0) { tip.hidden = true; return; }
       const i = rowIndex(rgb), water = i >= 0 && img.rows[i].water;
@@ -2753,7 +2753,7 @@ function toggleTrace() {
   if (!ui.trace) return toast('Import an image first (Images): T then shows it to trace over');
   ui.trace.on = !ui.trace.on; updateTraceChip();
 }
-function updateTraceChip() { $('chipImage').title = 'Show ' + (ui.trace && ui.trace.name || 'the picture') + ' faintly over the canvas, to trace rivers and coasts by hand (T)'; ui.infoDirty = true; updatePanel(); }
+function updateTraceChip() { $('chipImage').title = 'Show ' + (ui.trace && ui.trace.name || 'the picture') + ' faintly over the canvas, so you can trace rivers and coasts by hand (T)'; ui.infoDirty = true; updatePanel(); }
 function drawTrace(X, Y, z) {
   const t = ui.trace; if (!t || !t.on || !t.img.complete) return;
   const x = X + (t.x - minBX()) / S.bpp * z, y = Y + (t.z - minBZ()) / S.bpp * z;
@@ -2829,8 +2829,8 @@ function openPreview(px, py, sculptOn) {
   const cam = { yaw: RELIEF.yaw, pitch: RELIEF.pitch, zoom: 1, panX: 0, panZ: 0 };
   dlg.innerHTML = `<div class="panel spanel shead"><span class="st" id="pvTitle"></span>
     <label class="seed" title="The seed you will type into Create New World: it shapes the natural hills on painted land">Seed <input id="pvSeed" value="${esc(ui.previewSeed)}"></label>
-    ${S.dim === 1 ? '<button id="pvRoof" title="The Nether\'s roof, as a shell that follows its underside: tilt the view low to look under it. Off, you look in from above; walls that reach the roof are cut open"></button>' : ''}<button id="pvSculpt"></button><button id="pvReset" title="Back to the starting angle">Reset view</button><button id="pvQuality" title="How fine the preview is: Low loads fastest and uses half of your processor, High shows the most detail"></button><button id="pvArea" title="How much land the preview shows (bigger is coarser)"></button><button data-close title="Back to the painter (Esc)">Back</button></div>
-    <div class="srow"><div class="panel spanel sculptp" id="pvTools" hidden></div><div class="panel spanel sview"><canvas id="pv" class="pv"></canvas><canvas id="pvOver" class="pvover"></canvas><span class="pvwait" id="pvWait" hidden>Sampling the generator...</span></div></div>
+    ${S.dim === 1 ? '<button id="pvRoof" title="Shows the roof of the Nether. Tilt the view to look under it. If it\'s off, you look in from above, and walls that reach the roof are cut open"></button>' : ''}<button id="pvSculpt"></button><button id="pvReset" title="Back to the starting angle">Reset view</button><button id="pvQuality" title="How much detail you see. Low loads fastest and only uses half of your processor, High shows the most"></button><button id="pvArea" title="How much land you see. If it's more, you see less detail"></button><button data-close title="Back to the painter (Esc)">Back</button></div>
+    <div class="srow"><div class="panel spanel sculptp" id="pvTools" hidden></div><div class="panel spanel sview"><canvas id="pv" class="pv"></canvas><canvas id="pvOver" class="pvover"></canvas><span class="pvwait" id="pvWait" hidden>Reading the land...</span></div></div>
     <div class="panel spanel sfoot"><span id="pvNote"></span></div>`;
   dlg.className = 'screen';
   dlg.querySelector('[data-close]').onclick = () => dlg.close();
@@ -2881,7 +2881,7 @@ function openPreview(px, py, sculptOn) {
   const header = () => {
     const sb = $('pvSculpt');
     sb.textContent = sculpting ? 'Done' : 'Sculpt';
-    sb.title = sculpting ? 'Close the sculpting panel; what is sculpted stays' : 'Carve caves, tunnels and overhangs, or build hills, pillars and rock bridges, right here on the land';
+    sb.title = sculpting ? 'Close the sculpting panel. What you\'ve sculpted stays' : 'Carve caves and tunnels, or build hills, pillars and rock bridges, right here on the land';
     $('pvTitle').textContent = `${dim === 0 ? '3D preview' : '3D preview: ' + DIMS[dim]}  ·  X ${cx}  Z ${cz}`;
     if ($('pvRoof')) $('pvRoof').textContent = ui.previewRoof ? 'Roof: on' : 'Roof: off';
     // A narrow window (under 420 GUI px, as in game) shows short labels; one that still overflows, the level's name only.
@@ -2946,7 +2946,7 @@ function openPreview(px, py, sculptOn) {
         if (slot.key !== painting.key) {
           slot.key = painting.key;
           slot.send({ op: 'pvinit', cwpm: painting.cwpm.buffer.slice(0), seed: ui.previewSeed, blocks, climate, dim },
-            d => { if (d.error) { error = 'Preview could not start: ' + d.error; slot.key = null; status(); } });
+            d => { if (d.error) { error = 'The preview couldn\'t start: ' + d.error; slot.key = null; status(); } });
         }
         slot.send({ op: 'pvsamples', cx: L.cx, cz: L.cz, n, step, indexes: idx.buffer }, d => {
           if (L.gen !== gen) return;
@@ -3355,8 +3355,8 @@ function openPreview(px, py, sculptOn) {
     const off = t.carve ? t.deeper : t.raise;
     let h = `<div class="two">${tg('Carve', t.carve, 'carve1', 'Take rock away: caves, tunnels, hollows, notches')}${tg('Build', !t.carve, 'carve0', 'Add rock: hills, overhangs, pillars, bridges, islets')}</div>
       <div class="two">${tg('Brush', t.mode === 0, 'mode0', 'Click or drag over the land')}${tg(t.carve ? 'Tunnel' : 'Bridge', t.mode === 1, 'mode1',
-        t.carve ? 'Click one end, then the other: a passage right through the land' : 'Click one end, then the other: a natural arch of rock across a gap')}</div>
-      <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Circles round all that is sculpted, caves under the ground too')}</div><div class="gap3"></div>`;
+        t.carve ? 'Click one end, then the other, and you get a passage right through the land' : 'Click one end, then the other, and you get an arch of rock across the gap')}</div>
+      <div class="two">${tg('Erase', t.mode === 2, 'mode2', 'Click a shape to take it away again')}${tg('Shapes', t.outlines, 'outlines', 'Draws circles around everything you\'ve sculpted, also caves under the ground')}</div><div class="gap3"></div>`;
     if (t.mode === 0 || t.mode === 1 && t.carve) // a bridge has a form of its own
     {
       h += `<div class="scbrush"><div class="four">${SCULPT_SHAPES.map(([name, pic], i) => `<button class="${t.shape === i ? 'on' : ''}" data-sc="shape${i}" title="${esc(name + ': ' + aboutShape(i, t))}">${spriteImg(pic)}</button>`).join('')}</div>`;
@@ -3372,15 +3372,15 @@ function openPreview(px, py, sculptOn) {
       h += sl('Size ' + t.radius * 2, Math.sqrt((t.radius - t.minR) / (t.maxR - t.minR)), 'radius', 'How wide, in blocks (Shift + mouse wheel)');
       h += sl('Rough ' + t.roughness + '%', t.roughness / 100, 'roughness', '0% is perfectly smooth, 100% as lumpy as natural rock');
       h += sl((t.carve ? 'Deeper ' : 'Higher ') + off, Math.sqrt(off / t.maxOff), 'offset',
-        t.carve ? 'Blocks under the surface: a cave with no way in, or a tunnel deep down' : 'Blocks over the surface: rock that floats');
-      if (t.mode === 1) h += sl('Bends ' + t.wander + '%', t.wander / 100, 'wander', '0% runs straight, more wanders like a natural passage');
+        t.carve ? 'How many blocks under the surface, for a cave with no way in or a tunnel deep down' : 'How many blocks above the surface, for rock that floats');
+      if (t.mode === 1) h += sl('Bends ' + t.wander + '%', t.wander / 100, 'wander', 'At 0% it runs straight. With more it wanders like a real passage');
       if (t.carve) {
         h += `<div class="one">${tg('Flat floor', t.flatFloor, 'flatFloor', 'A floor to walk on instead of a round bottom')}</div>`;
         if (t.dim !== 2) h += `<div class="one">${tg('Let the sea in', t.flooded, 'flooded', t.dim === 1
-          ? 'Fills with lava up to the lava sea. Off, lava is kept out' : 'Fills with water up to sea level: sea caves, bays, flooded tunnels. Off, water is kept out')}</div>`;
+          ? 'Fills it with lava up to the lava sea. If it\'s off, the lava stays out' : 'Fills it with water up to sea level, for sea caves and flooded tunnels. If it\'s off, the water stays out')}</div>`;
       } else {
         const name = !t.block ? 'Natural rock' : CATALOG.blockNames[t.block] || t.block;
-        h += `<div class="one">${tg(name, false, 'choose', 'What it is made of. Natural rock gets the grass, sand or snow of the place on top')}</div>`;
+        h += `<div class="one">${tg(name, false, 'choose', 'What it\'s made of. Natural rock gets the grass, sand or snow of that place on top')}</div>`;
       }
     }
     h += `<div class="gap3"></div><div class="two">${tg('Undo', false, 'undo', 'Take the last step back (Ctrl+Z)')}${tg('Redo', false, 'redo', 'Do it again (Ctrl+Y)')}</div>
@@ -3562,7 +3562,7 @@ function openBiomeEditor(editId) {
       <button id="beCancel">Cancel</button><button id="beSave" class="go" title="Saved with the painting; the game makes it a real biome of the world">Save</button></div>
     <div class="bescr" style="--lw:${leftW * G}px;--cell:${cell * G}px">
       <div class="panel beL"><span class="lbl" style="top:${5 * G}px">Name</span><input id="beName" maxlength="32" value="${esc(ed.name)}">
-        <span class="lbl" style="top:${32 * G}px">Based on</span><button id="beBase" title="Climate, animals, ores, caves, grass and other plants come from this biome"></button>
+        <span class="lbl" style="top:${32 * G}px">Based on</span><button id="beBase" title="The climate, animals, ores, caves, grass and other plants come from this biome"></button>
         <span class="lbl" style="top:${60 * G}px">Colors</span><div id="beColors"></div>
         <div class="bePal" id="bePal" style="top:${132 * G}px">${PALETTE.map(c => `<button data-pal="${c}" title="#${c.toString(16).toUpperCase().padStart(6, '0')}" style="--c:${hex(c)}"></button>`).join('')}</div>
         <div class="beBtns" style="top:${(135 + 3 * cell) * G}px"><button id="beDef" title="Keep the base biome's color">Default</button><button id="beLight">Lighter</button><button id="beDark">Darker</button></div>
@@ -3607,10 +3607,10 @@ function openBiomeEditor(editId) {
     const den = $('beDen'), note = $('beNote'), foot = $('beFoot');
     den.hidden = true; foot.className = 'beFoot ' + ed.tab; $('beAmtRow').hidden = true; note.hidden = false;
     if (ed.tab === 'base') note.textContent = '';
-    else if (ed.tab === 'floor') note.textContent = ed.floor.length ? ed.floor.length + ' picked, mixed in patches' : 'None picked: the base biome\'s ground';
+    else if (ed.tab === 'floor') note.textContent = ed.floor.length ? ed.floor.length + ' picked, mixed in patches' : 'None picked, so you get the base biome\'s ground';
     else {
       const key = ed.tab === 'trees' ? 'treeDensity' : 'flowerDensity', max = BE_SLIDER[ed.tab];
-      if (!ed[ed.tab].length) note.textContent = `None picked: the base biome's ${ed.tab}`;
+      if (!ed[ed.tab].length) note.textContent = `None picked, so you get the base biome's ${ed.tab}`;
       else { // BiomeEditorScreen.amountRow: a box to type in, its unit, a warning far past normal, then the slider
         const v = ed[key], unit = ed.tab === 'trees' ? 'trees per chunk' : 'flower patches per chunk', box = $('beAmt');
         note.hidden = true; $('beAmtRow').hidden = false;
@@ -3731,7 +3731,7 @@ function useTemplateCode(text) {
   ui.kind = c.kind; TPL.values = c.values; TPL.outside = c.outside; TPL.climate = c.climate ? clParse(c.climate) : null; ui.seed = c.seed;
   const values = TPL.values.slice(), outside = tplOutside(), k = c.kind, seed = c.seed;
   runJob('Building ' + TPL.kinds[k].title, { op: 'template', names: ui.namesText, kind: k, values, outside, w: c.w, h: c.h, bpp: c.bpp, minY: S.minY, maxY: S.maxY, sea: S.sea, seed },
-    (res, sec) => { const m = E.applyTemplate(res, k, new Int32Array(values), outside, seed, sec); toast(m.replace(/^!/, '') + (c.exact ? '' : '. The code is from another version of the templates: some of it may differ')); refresh(); });
+    (res, sec) => { const m = E.applyTemplate(res, k, new Int32Array(values), outside, seed, sec); toast(m.replace(/^!/, '') + (c.exact ? '' : '. The code is from another version of the templates, so some of it may look different')); refresh(); });
 }
 /** The outside rule, with the template's climate after a '|' (WebMain.params). */
 const tplOutside = () => TPL.outside + (TPL.climate ? '|' + clText(TPL.climate) : '');
@@ -3814,14 +3814,14 @@ function openTemplates() {
       <p class="soft" id="tDesc"></p>
     </div>
     <div class="tright">
-      <div class="trh"><span class="lbl">Settings</span><button id="tCode" title="Copy this template, seed and settings as one line for chat: Load code builds the same world. For a painting you changed by hand, copy its share code">Copy template code</button><button id="tReset" title="Reset settings: every setting back to the template's own">Reset</button></div>
-      <div class="tset"><div class="tsrows">${settingRows()}</div><div class="tsr out"><label>Climate</label><button id="tClim"><span class="t"></span></button></div><div class="tsr out"><label>Outside</label><button id="tOut" title="What lies past the painted canvas (click for the next choice)"></button></div></div>
+      <div class="trh"><span class="lbl">Settings</span><button id="tCode" title="Copy this template with its seed and settings as one line for chat. Load code builds the same world from it. If you changed the painting by hand, copy its share code instead">Copy template code</button><button id="tReset" title="Reset settings: every setting back to the template's own">Reset</button></div>
+      <div class="tset"><div class="tsrows">${settingRows()}</div><div class="tsr out"><label>Climate</label><button id="tClim"><span class="t"></span></button></div><div class="tsr out"><label>Outside</label><button id="tOut" title="What's around your painting (click for the next choice)"></button></div></div>
     </div>`,
     `<button id="sCopy" title="Copy this painting as a code to send to a friend"></button>
      <button id="sLoad" title="Load a painting code or a template code you copied (replaces this painting; Ctrl+Z brings it back)"></button><span class="grow"></span>`,
     { w: 640, h: 340, head: `<span class="grow"></span><span class="soft" id="tSeed"></span>
-      <button id="tShuffle" title="Shuffle: new shapes for the same settings (another seed)">Shuffle</button>
-      <button id="tRandom" title="Randomize all: new seed and every setting rolled (the template stays)"></button>`,
+      <button id="tShuffle" title="Shuffle: new shapes, same settings (another seed)">Shuffle</button>
+      <button id="tRandom" title="Randomize all: new shapes and every slider rolled (the template stays)"></button>`,
       main: `<button id="tBuild" class="go" title="Replace the painting with this template at the current canvas size (Ctrl+Z brings it back)"></button>` });
   dlg.classList.add('tplscreen');
   let rowW = 0, valW = 56;
@@ -3904,7 +3904,7 @@ function openTemplates() {
     $('tOut').textContent = outsideText(); $('tOut').classList.toggle('own', !TPL.outside);
     const cn = climateName(TPL.climate);
     $('tClim').firstChild.textContent = cn; $('tClim').classList.toggle('own', !TPL.climate);
-    $('tClim').title = 'Climate: ' + cn + '. Click for a hot-to-cold gradient (straight, hot centre or cold centre) filled with fitting biomes';
+    $('tClim').title = 'Climate: ' + cn + '. Click to make the map go from hot to cold, straight across or with a hot or cold middle';
     dlg.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('on', +b.dataset.kind === ui.kind));
   };
   const changed = () => { sync(); tplRequest(); };
@@ -4002,8 +4002,8 @@ function openClimate(tpl) {
   const hasSel = () => S.areaCount > 0;
   const title = tpl ? 'Climate gradient for this template' : 'Climate gradient: hot to cold';
   const foot = tpl ? '' : `<div class="ctg">${['Whole map', 'Unpainted', 'Selection'].map((l, i) =>
-    `<button data-tg="${i}" title="${['Paint every pixel of the map', 'Only where no biome is painted yet: your own biomes stay', 'Only inside the selection'][i]}"><span class="t">${l}</span></button>`).join('')}</div><span class="grow"></span>`;
-  const main = tpl ? `<button id="cOwn" title="No gradient: the template's own climate">Template's own</button><button id="cUse" class="go" title="Build the template with this climate">Use</button>`
+    `<button data-tg="${i}" title="${['Paint every pixel of the map', 'Only where you haven\'t painted a biome yet, so yours stay', 'Only inside the selection'][i]}"><span class="t">${l}</span></button>`).join('')}</div><span class="grow"></span>`;
+  const main = tpl ? `<button id="cOwn" title="No gradient, just the template's own climate">Template's own</button><button id="cUse" class="go" title="Build the template with this climate">Use</button>`
     : `<button id="cPaint" class="go" title="Paint these biomes into the Biomes layer (one undo step)">Paint biomes</button>`;
   // Over another screen (Templates): that one closes first, then this opens.
   if (dlg.open) { dlg.addEventListener('close', () => openClimate(tpl), { once: true }); dlg.close(); return; }
@@ -4057,7 +4057,7 @@ function openClimate(tpl) {
       box(cx - 5, cy - 1, 11, 3, '#3a2a22'); box(cx - 1, cy - 5, 3, 11, '#3a2a22');
       box(cx - 2, cy - 2, 5, 5, c.shape === 1 ? '#e0703a' : '#9cc8f0');
     }
-    cv.title = c.shape === 0 ? 'Click or drag on the map: the side you point at gets the heat' : 'Click or drag on the map to move the centre';
+    cv.title = c.shape === 0 ? 'Click or drag on the map. The side you point at gets the heat' : 'Click or drag on the map to move the centre';
   }
   // The picture: page side over the painting; a template's in the preview worker over its latest preview map.
   function picture() {
@@ -4090,15 +4090,15 @@ function openClimate(tpl) {
       col.innerHTML = `<div class="lbl">Shape</div><div class="cg3">${CL_SHAPES.map((s, i) => `<button data-shape="${i}" title="${s[2]}"><span class="t">${full ? s[0] : s[1]}</span></button>`).join('')}</div>
         ${c.shape === 0 ? `<div class="cl" id="cHeat"></div><div class="cg8">${CL_COMPASS.map((d, i) => `<button data-dir="${i}" title="Hot in the ${CL_COMPASS_LONG[i]}, cold in the ${CL_COMPASS_LONG[(i + 4) % 8]}">${textW(d) + 2 <= cw ? d : d[0]}</button>`).join('')}</div>
           <input type="range" id="cAng" min="0" max="359" step="1" value="0" title="Any angle: drag, or point at the map">`
-        : `<div class="cl">Centre: click the map</div><button id="cMid" class="c13" title="Put the centre in the middle of the map"><span class="t">Back to the middle</span></button>`}
-        ${row('cCold', 'Coldest', 0, 4, c.coldest, 'The cold end: frozen (snow, ice spikes), cold (taiga), mild, warm (savanna) or hot (desert, jungle)')}
-        ${row('cHot', 'Hottest', 0, 4, c.hottest, 'The hot end of the gradient')}
-        ${row('cLean', 'Lean', 0, 1000, 500, 'More of the map cold or more of it hot; both ends stay')}
-        ${row('cWob', 'Band edges', 0, 1000, 0, 'How far the bands reach into each other: straight lines, or tongues and islands of the next band')}
+        : `<div class="cl">Click the map to set the centre</div><button id="cMid" class="c13" title="Put the centre in the middle of the map"><span class="t">Back to the middle</span></button>`}
+        ${row('cCold', 'Coldest', 0, 4, c.coldest, 'How cold the cold end is: frozen (snow, ice spikes), cold (taiga), mild, warm (savanna) or hot (desert, jungle)')}
+        ${row('cHot', 'Hottest', 0, 4, c.hottest, 'How hot the hot end is')}
+        ${row('cLean', 'Lean', 0, 1000, 500, 'More of the map cold, or more of it hot. Both ends stay')}
+        ${row('cWob', 'Band edges', 0, 1000, 0, 'Straight lines between the bands, or edges that reach far into each other')}
         ${row('cMix', 'Biome mix', 0, 1000, 0, 'How much dry and wet biomes mix inside a band (desert with jungle, plains with forest)')}
         ${row('cRain', 'Rain', 0, 1000, 500, 'Drier (plains, desert, savanna) or wetter (forest, jungle, swamp)')}
-        <button id="cHC" class="c14" title="High ground gets colder: snowy slopes and peaks on cold mountains, bare rock on warm ones"><span class="t"></span></button>
-        ${tpl ? '' : `<button id="cNew" class="c14" title="Shuffle where the dry and wet patches and the band edges fall"><span class="t">New patches</span></button>`}
+        <button id="cHC" class="c14" title="High ground gets colder, with snow on cold mountains and bare rock on warm ones"><span class="t"></span></button>
+        ${tpl ? '' : `<button id="cNew" class="c14" title="Shuffle the dry and wet patches and the edges of the bands"><span class="t">New patches</span></button>`}
         <button id="cReset" class="c14" title="Back to the starting settings"><span class="t">Reset</span></button>`;
       col.scrollTop = top;
     }
@@ -4290,13 +4290,13 @@ function openCanvasSize() {
     DETAILS.forEach((x, i) => {
       const ok = x >= need && Math.min(w, h) / x >= MIN_PX;
       o += btn(`data-d="${x}"`, 4 + i * (dw + 2), cy, dw, 14, String(x), x === d, ok,
-        ok ? (x === 1 ? 'Finest: every block can be painted' : `One painted pixel covers ${x} × ${x} blocks`) : `Too fine for this size: at most ${sizeText(MAX_SIDE_PX * x)} blocks a side at ${x}`);
+        ok ? (x === 1 ? 'As fine as it gets, you can paint every block' : `One painted pixel covers ${x} × ${x} blocks`) : `Too fine for this size: at most ${sizeText(MAX_SIDE_PX * x)} blocks a side at ${x}`);
     });
     cy += 18;
     fit();
     const px = Math.max(1, Math.floor(w / d)), py = Math.max(1, Math.floor(h / d));
     o += txt(6, cy, `${sizeText(w)} × ${sizeText(h)} blocks  (${km(w)} × ${km(h)} km)`, 'fit'); cy += 10;
-    o += txt(6, cy, `${px} × ${py} painted pixels. What is painted stays put.`, 'soft fit');
+    o += txt(6, cy, `${px} × ${py} painted pixels. Your painting stays put.`, 'soft fit');
     $('csz').innerHTML = o;
     $('cApply').disabled = px === S.w && py === S.h && d === S.bpp;
   };
@@ -4349,15 +4349,15 @@ async function restoreAutosave() {
 // ---- tool panels: brush, stamp, my stamps, limits (the game's brushPanel, stampPanel, clipPanel, limitPanel) ---------
 const PAINT_SHAPES = [0, 1, 2, 8, 9], LAND_SHAPES = [0, 1, 2, 8, 9, 3, 4, 5, 6, 7]; // BrushTip.Shape ordinals, in the game's order
 const PROFILE_SHAPES = [3, 4, 5, 6, 7];
-const SHAPE_TIPS = ['Circle', 'Square', 'Ring: a band with an open middle', 'Noise: patchy blobs, one pattern across the canvas',
+const SHAPE_TIPS = ['Circle', 'Square', 'Ring: a band with an open middle', 'Noise: patches, with one pattern across the map',
   'Own image: grayscale PNG brushes you add (white paints)', 'Dome: round top', 'Cone: straight sides to a point',
   'Plateau: flat top, soft sides', 'Mountain: a peak with ridges (new every click)', 'Pyramid: square, straight sides'];
 const STAMP_KINDS = ['Volcano', 'Crater', 'Mesa', 'Canyon', 'Fjord'];
-const STAMP_TIPS = ['Volcano, shaped like Mount Fuji: concave slopes, a summit crater, gullies down the sides',
-  'Crater, shaped like Meteor Crater in Arizona: a deep bowl, a raised rim, an apron of debris',
-  'Mesa, shaped like Monument Valley: flat top, sheer cliffs with ledges, scree at the foot. Squash it for a butte',
-  'Canyon, shaped like the Grand Canyon: a winding cut with cliffs and benches and side canyons',
-  'Fjord, shaped like Geirangerfjord: a sea-filled valley between high cliffs. Put its mouth on the sea'];
+const STAMP_TIPS = ['A volcano like Mount Fuji, with a crater at the top and gullies down the sides',
+  'A crater like Meteor Crater in Arizona, a deep bowl with a raised rim',
+  'A mesa like in Monument Valley, with a flat top and steep cliffs. Make it narrow for a butte',
+  'A canyon like the Grand Canyon, winding, with cliffs, ledges and side canyons',
+  'A fjord like Geirangerfjord, with sea water between high cliffs. Put its mouth on the sea'];
 const STAMP_BIOME = [['Stony peaks'], null, ['Badlands'], ['Badlands'], null];
 const SYM_LABELS = ['Symmetry: off', 'Mirror L | R', 'Mirror T | B', 'Mirror 4 ways', 'Radial'];
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -4378,11 +4378,11 @@ function brushFold() {
   let h = `<div class="shapes">${shapes.map(o => `<button class="shape" data-js="shape" data-shape="${o}" title="${esc(SHAPE_TIPS[LAND_SHAPES.indexOf(o)])}"><canvas data-icon="${o}" data-profile="${land && PROFILE_SHAPES.includes(o) ? 1 : 0}" width="12" height="12"></canvas></button>`).join('')}</div>`;
   if (t.shape === 9) h += `<div class="maskrow"><button id="maskNext" data-js="maskNext" title="Next brush image (${ui.masks.length} added)"></button><button data-js="maskAdd" title="Add grayscale PNG files as brushes (white paints, black does not); they stay in this browser">Add PNG</button></div>`;
   if (!(land && PROFILE_SHAPES.includes(t.shape)) && t.shape !== 9)
-    h += setting('tHard', 0, 100, 5, land ? 'Edge hardness: soft fades over the whole brush, hard lifts it all evenly' : 'Edge hardness: soft edges paint a ragged, natural border', 'tipHardness');
+    h += setting('tHard', 0, 100, 5, land ? 'How hard the edge is. Soft fades out, hard is even up to the border' : 'How hard the edge is. A soft one paints a ragged, natural border', 'tipHardness');
   h += setting('tRot', 0, 355, 5, 'Rotation (Ctrl+wheel over the canvas)', 'tipRotation');
-  h += setting('tStr', 0, 1000, 1, 'Stretch: squash the brush into an ellipse (same area); turn it to lay it any way', 'tipStretch');
+  h += setting('tStr', 0, 1000, 1, 'Stretch: squash the brush into an ellipse. Turn it to point it any way you like', 'tipStretch');
   if (!land) {
-    h += `<div class="grid2 pencil"><button data-set="tipSpray" data-v="false" id="tPencil" title="Pencil: covers the brush's shape at once">Pencil</button><button data-set="tipSpray" data-v="true" id="tSpray" title="Spray: paint builds up while you hold or drag the brush">Spray</button></div>`;
+    h += `<div class="grid2 pencil"><button data-set="tipSpray" data-v="false" id="tPencil" title="Pencil: paints the whole shape at once">Pencil</button><button data-set="tipSpray" data-v="true" id="tSpray" title="Spray: the paint builds up while you hold the button">Spray</button></div>`;
     if (t.spray) h += setting('tFlow', 5, 100, 1, 'Flow: how much each spray dab covers', 'tipFlow');
   }
   h += symmetryRows();
@@ -4391,7 +4391,7 @@ function brushFold() {
 
 function symmetryRows() {
   const m = S.sym.mode;
-  let h = `<div class="symrow"><button id="symB" data-act="symmetry" title="Symmetry (Y): every dab, fill and stamp also lands at its mirror images or around the centre"></button>`;
+  let h = `<div class="symrow"><button id="symB" data-act="symmetry" title="Symmetry (Y): everything you paint also shows up at its mirror image or around the centre"></button>`;
   if (m) h += `<button id="symC" data-js="symCentre" title="Set the centre: click this, then the canvas (Shift-click: back to the canvas middle)"></button>`;
   h += '</div>';
   if (m === 4) h += setting('symN', 2, 12, 1, 'Copies around the centre: 2 to 12', 'symCopies');
@@ -4401,7 +4401,7 @@ function symmetryRows() {
 function stampPanel() {
   const st = S.stamp;
   let h = `<div class="grid2">${sbtn('data-set="stampMine" data-v="false" id="smL"', 'Landforms', 'Volcano, crater, mesa, canyon, fjord')}
-    ${sbtn('data-set="stampMine" data-v="true" id="smM"', 'My stamps', 'Your own pieces: the copied piece and the stamps you saved')}</div>`;
+    ${sbtn('data-set="stampMine" data-v="true" id="smM"', 'My stamps', 'Your own pieces: the one you copied and the stamps you saved')}</div>`;
   if (st.mine) return h + clipPanel();
   h += `<div class="kinds">${STAMP_KINDS.map((k, i) => `<button class="row" data-set="stampKind" data-v="${i}" data-kind="${i}" title="${esc(STAMP_TIPS[i])}">${k}</button>`).join('')}</div>`;
   h += setting('stSize', 0, 1000, 1, "Size: the stamp's radius in canvas pixels (Shift+wheel)", 'stSize');
@@ -4410,7 +4410,7 @@ function stampPanel() {
   h += setting('stS', 0, 1000, 1, 'Stretch: make it long and narrow (or short and wide)', 'stampStretch');
   const b = STAMP_BIOME[st.kind];
   if (b) h += `<button id="stB" data-js="stampBiome" title="Also paint the biome of the real landform (${b[0]}), or keep the painted biome"></button>`;
-  h += `<button data-act="newShape" title="Roll another variation (every click on the canvas also gets a new one)">New shape</button>`;
+  h += `<button data-act="newShape" title="Give me another one (every click on the map also gives a new one)">New shape</button>`;
   if (st.kind === 4) h += `<div class="soft" id="stMouth"></div>`;
   return h + `<div class="pvbox"><canvas id="stampPv" width="62" height="62"></canvas></div>`;
 }
@@ -4421,16 +4421,16 @@ function clipPanel() {
     <button data-js="stampAdd" title="Load .landstamp files from the game's stamps folder or from friends">Add stamps</button>`;
   let h = `<div class="list clips" id="clipList">`;
   if (st.board) h += `<button class="row" data-js="clipPick" data-cid="0" title="The piece you copied last (Ctrl+V)">Copied piece<span class="tag">${st.boardW}×${st.boardH}</span></button>`;
-  for (const e of ui.stamps) h += `<button class="row" data-js="clipPick" data-cid="${e.id}" title="A saved stamp: click it, then click the canvas">${esc(e.name)}<span class="tag">${e.w}×${e.h}</span></button>`;
+  for (const e of ui.stamps) h += `<button class="row" data-js="clipPick" data-cid="${e.id}" title="A stamp you saved. Click it, then click the map">${esc(e.name)}<span class="tag">${e.w}×${e.h}</span></button>`;
   h += `</div><div class="grid2"><button data-js="stampAdd" title="Load .landstamp files from the game's stamps folder or from friends">Add stamps</button>
     <button data-js="stampDownload" id="stDl" title="Download the picked stamp as a .landstamp file (drop it on the painter in game to add it there)">Download</button></div>`;
-  if (!st.hasClip) return h + `<p class="soft">Pick a piece, then click the canvas to put it down.</p>`;
+  if (!st.hasClip) return h + `<p class="soft">Pick a piece, then click the map to put it down.</p>`;
   if (st.entry) h += `<input class="search" id="stampName" maxlength="32" placeholder="Stamp name">`;
   h += `<div class="grid3"><button id="cTurn" data-js="clipTurn" title="Turn a quarter clockwise (Ctrl+wheel over the canvas)"></button>
     <button id="cMir" data-js="clipMirror" title="Flip left and right">Mirror</button>
-    <button id="cExact" data-js="clipExact" title="Heights: Exact puts them back as copied; On ground sets the piece's lowest point on the ground where it lands"></button></div>`;
-  h += setting('cScale', 0, 1000, 1, 'Size: 25% to 400% (heights stay as they are)', 'clipScale');
-  h += setting('cFeather', 0, 16, 1, "Edge blend: heights ease into the ground over this many pixels at the piece's edge (0: a sharp edge)", 'clipFeather');
+    <button id="cExact" data-js="clipExact" title="Heights: Exact keeps the heights you copied. On ground puts the lowest point of the piece on the ground where you click"></button></div>`;
+  h += setting('cScale', 0, 1000, 1, 'Size: 25% to 400% (the heights stay the same)', 'clipScale');
+  h += setting('cFeather', 0, 16, 1, "Edge blend: how many pixels it takes to blend into the land around it (0 is a sharp edge)", 'clipFeather');
   h += st.entry ? `<div class="grid2"><button data-js="stampRename" title="Type a new name in the box above">Rename</button><button id="stDel" data-js="stampDelete" title="Delete this saved stamp (click twice)">Delete</button></div>`
     : `<button data-js="saveStamp" title="Keep this piece in your stamps">Save as stamp</button>`;
   return h + `<div class="pvbox"><canvas id="clipPv" width="62" height="62"></canvas></div>`;
@@ -4439,31 +4439,31 @@ function clipPanel() {
 /** The Limits fold (PainterScreen.limitSettings). */
 function limitFold() {
   const l = S.limit;
-  let h = `<button class="switch" id="lH" data-set="limitHeightOn" title="Only paint between two heights (painted height; unpainted counts as sea level)"><span>Height</span><b></b></button>`;
+  let h = `<button class="switch" id="lH" data-set="limitHeightOn" title="Only paint between two heights (land without a painted height counts as sea level)"><span>Height</span><b></b></button>`;
   if (l.heightOn) h += setting('lMin', S.minY, S.maxY, 1, 'Lowest height painted', 'limitMin') + setting('lMax', S.minY, S.maxY, 1, 'Highest height painted', 'limitMax');
-  h += `<button class="switch" id="lS" data-set="limitSlopeOn" title="Only paint on ground flatter than a slope (cliffs stay bare)"><span>Slope</span><b></b></button>`;
+  h += `<button class="switch" id="lS" data-set="limitSlopeOn" title="Only paint where the ground isn't too steep, so cliffs stay bare"><span>Slope</span><b></b></button>`;
   if (l.slopeOn) h += setting('lSl', 1, 89, 1, 'Steepest slope painted', 'limitSlope');
   return h + `<button id="lB" data-act="limitBiome" title="Only paint over one painted biome (click for the next)"></button>
     <button id="lF" data-act="limitFloor" title="Only paint over one painted floor block (click for the next)"></button>
-    <button id="lA" data-js="limitArea" title="With an area selected, paint inside it or everywhere but it"></button>
-    ${setting('lFe', 0, 32, 1, 'Feather: fade the height and slope limits over this many blocks or degrees', 'limitFeather')}
+    <button id="lA" data-js="limitArea" title="If you've selected an area, paint only inside it, or everywhere except there"></button>
+    ${setting('lFe', 0, 32, 1, 'Feather: fade the height and slope limits out, so there\'s no hard line', 'limitFeather')}
     <button id="lC" data-act="limitClear" title="Paint everywhere again">Clear limits</button>`;
 }
 
 /** Select tool rows: how to pick (wand, box, oval), and select all / invert / clear (the game's selectModeRows). */
 function selectModeRows() {
-  return `<div class="grid3">${[['Wand', 'Click an area: every connected pixel of the same value on the layer you see'], ['Box', 'Drag a rectangle; Shift adds, Ctrl removes'],
+  return `<div class="grid3">${[['Wand', 'Click an area to select everything connected that has the same value on this layer'], ['Box', 'Drag a rectangle; Shift adds, Ctrl removes'],
     ['Oval', 'Drag an ellipse; Shift adds, Ctrl removes']].map(([l, tip], i) => `<button data-set="selectShape" data-v="${i}" data-sshape="${i}" title="${tip}">${l}</button>`).join('')}</div>
-    <div class="grid3"><button data-act="selectAllHere" title="Select the whole canvas (Ctrl+A)">All</button><button data-act="invert" title="Select everything that is not selected, and nothing that is">Invert</button>
+    <div class="grid3"><button data-act="selectAllHere" title="Select the whole canvas (Ctrl+A)">All</button><button data-act="invert" title="Select everything that isn't selected now">Invert</button>
     <button id="selNone" data-act="clearArea" title="Clear the selection (Esc)">None</button></div>`;
 }
 function areaActions() {
   let h = '';
-  if (S.view !== V.ROADS) h += `<div class="grid2"><button data-act="fillArea" title="Paint the layer you see over the whole area with the value set in its panel (one undo step)">Fill area</button>
-    <button data-act="eraseArea" title="Erase the layer you see over the whole area: back to normal there (one undo step)">Erase area</button></div>`;
+  if (S.view !== V.ROADS) h += `<div class="grid2"><button data-act="fillArea" title="Fill the whole area on this layer, with what's set in its panel (one undo step)">Fill area</button>
+    <button data-act="eraseArea" title="Erase this layer in the whole area, so it's back to normal there (one undo step)">Erase area</button></div>`;
   return h + `<div class="grid3"><button data-act="copy" title="Copy every layer of the area, with its roads and villages (Ctrl+C); paste with Ctrl+V">Copy</button>
     <button data-act="cut" title="Copy the area, then erase its layers (Ctrl+X); roads stay">Cut</button>
-    <button data-js="areaStamp" title="Keep the area as one of your stamps (Stamp tool, My stamps)">Save stamp</button></div>`;
+    <button data-js="areaStamp" title="Keep this area as a stamp. You'll find it in the Stamp tool, under My stamps">Save stamp</button></div>`;
 }
 
 function updateToolButtons() {
@@ -4473,7 +4473,7 @@ function updateToolButtons() {
   const key = S.usesTip ? JSON.stringify(S.tip) + ui.masks.length : 'off';
   if (b.dataset.k !== key) { b.dataset.k = key; tipCanvas($('tbTip'), S.usesTip ? -1 : 0, 10, false); }
   l.disabled = !S.limitable; l.classList.toggle('on', S.limitable && S.limitPanel); l.classList.toggle('act', S.limit.active);
-  l.title = S.limitable ? 'Paint limits: only paint at some heights, slopes, biomes or floors, or outside the selection (J)' : 'This tool paints no pixels';
+  l.title = S.limitable ? 'Paint limits: choose the heights, slopes, biomes or floors where your brush may paint (J)' : 'This tool paints no pixels';
 }
 
 /** A tip drawn small in ink (the game's tipIcon): shape -1 = the current tip. */
@@ -4766,7 +4766,7 @@ async function openSaves() {
   // SavesScreen: 320 x 240, name box with Save, the list, Load / Rename / Delete at the bottom left, Done at the right.
   dialog('Saved paintings', `<div class="namebox"><input id="svName" maxlength="40" placeholder="Name this painting"><button id="svSave"></button></div>
     <div class="list saves" id="svList"></div><div class="svfoot"><span class="svmsg" id="svMsg" aria-live="polite"></span><span class="soft" id="svMore"></span></div>`,
-    `<button id="svLoad" class="go" title="Load it in place of the painting (Ctrl+Z in the painter brings yours back)">Load</button>
+    `<button id="svLoad" class="go" title="Load it, instead of the painting you have open (Ctrl+Z in the painter brings yours back)">Load</button>
      <button id="svRename" title="Give it the name typed above">Rename</button><button id="svDel" title="Delete this save (click twice)">Delete</button><span class="grow"></span>`,
     { w: 320, h: 240, back: 'Done', head: '<span class="grow"></span><span class="soft" title="Saves live in this browser and work for any painting size. Download a .landpaint (Share) to move one to the game.">in this browser</span>' });
   const up = () => {
@@ -4800,26 +4800,26 @@ async function openSaves() {
     E.action('endStroke');
     const b = E.exportCwpm(), rec = { id: ex ? ex.id : saves.reduce((m, s) => Math.max(m, s.id), 0) + 1, name, w: S.w * S.bpp, h: S.h * S.bpp, modified: Date.now(),
       bytes: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
-    try { await dbDo('saves', st => st.put(rec, rec.id)); } catch (x) { return msg('Could not save: this browser keeps no data here'); }
+    try { await dbDo('saves', st => st.put(rec, rec.id)); } catch (x) { return msg('Couldn\'t save: this browser keeps no data here'); }
     saves = saves.filter(s => s !== ex); saves.unshift(rec); savePick = rec; savePickId = rec.id; msg('Saved ' + name); up();
   };
   $('svLoad').onclick = () => {
     const p = savePick; if (!p) return;
     const m = E.importCwpm(new Int8Array(p.bytes), p.name);
-    if (m.startsWith('!')) return msg('Could not load: ' + m.slice(1));
+    if (m.startsWith('!')) return msg('Couldn\'t load: ' + m.slice(1));
     dlg.close(); toast(m.startsWith('Loaded a ') ? 'Loaded ' + p.name + ' (Ctrl+Z brings your painting back)' : m); refresh();
   };
   $('svRename').onclick = async () => {
     const p = savePick, name = cleanSaveName($('svName').value); if (!p || !name) return;
     if (saves.some(s => s !== p && s.name.toLowerCase() === name.toLowerCase())) return msg('A save called ' + name + ' already exists');
     const rec = { ...p, name };
-    try { await dbDo('saves', st => st.put(rec, rec.id)); } catch (x) { return msg('Could not rename'); }
+    try { await dbDo('saves', st => st.put(rec, rec.id)); } catch (x) { return msg('Couldn\'t rename'); }
     saves[saves.indexOf(p)] = rec; savePick = rec; savePickId = rec.id; msg('Renamed to ' + name); up();
   };
   $('svDel').onclick = async () => {
     const p = savePick; if (!p) return;
     if (!arm(p)) return up();
-    try { await dbDo('saves', st => st.delete(p.id)); } catch (x) { return msg('Could not delete'); }
+    try { await dbDo('saves', st => st.delete(p.id)); } catch (x) { return msg('Couldn\'t delete'); }
     saves = saves.filter(s => s !== p); savePick = null; msg('Deleted ' + p.name); up();
   };
   up(); $('svName').focus();
@@ -4894,16 +4894,16 @@ function openForm(o) {
 }
 
 // ---- the dragon arena maker (ArenaScreen) ------------------------------------------------------------------------------
-const ARENA_PRESETS = [['The game\'s own', 'Ten pillars in a wide ring, two of them caged.'], ['Tight ring', 'Eight pillars close round the middle: short shots, and no room when the dragon lands.'],
-  ['Rising spiral', 'Twelve pillars winding outwards, each taller than the last.'], ['Two camps', 'Two groups facing each other: while you clear one side, the other heals the dragon.'],
-  ['Stone forest', 'Crystals hidden between pillars that hold nothing: cover for you, and hard to aim.'], ['Iron crown', 'Six tall pillars, every crystal caged: you have to climb.'],
-  ['Crater', 'The fight sinks into a bowl, with the pillars up on its rim.'], ['Fortress', 'A keep behind a moat over the void, with four ways across.'],
-  ['Broken isles', 'Every pillar on an island of its own, joined by narrow paths.']];
+const ARENA_PRESETS = [['The game\'s own', 'The arena you know. Ten pillars in a wide ring, and two of them have a cage.'], ['Tight ring', 'Eight pillars close to the middle. Your shots are short, but there isn\'t much room when the dragon lands.'],
+  ['Rising spiral', 'Twelve pillars winding outwards, each one taller than the last.'], ['Two camps', 'Two groups facing each other. While you clear one side, the other heals the dragon.'],
+  ['Stone forest', 'Crystals hidden between empty pillars. That\'s cover for you, but it\'s hard to aim.'], ['Iron crown', 'Six tall pillars, and every crystal is in a cage, so you have to climb.'],
+  ['Crater', 'You fight down in a bowl, with the pillars up on its rim.'], ['Fortress', 'A keep behind a moat over the void, with four ways across.'],
+  ['Broken isles', 'Every pillar has an island of its own, with narrow paths between them.']];
 const ARENA_GROUNDS = ['As the game makes it', 'As I paint it', 'Hills', 'Crater', 'Moat', 'Islands'];
-const ARENA_GROUND_TIPS = ['The End\'s own island. What you paint there keeps the usual limits: no holes, no high ground',
+const ARENA_GROUND_TIPS = ['The End\'s own island. You can paint on it, but without holes or high ground',
   'Paint hills up to Y 84 and holes right into the arena with the Land height and Void layers. Only the middle and the ground under pillars always stay',
   'Rolling hills to hide behind. The dragon flies higher over them', 'The middle lies in a bowl with a high rim round it',
-  'A ring of nothing round the middle, with four ways across', 'Nothing but islands: one in the middle and one under every pillar'];
+  'A ring of nothing around the middle, with four ways across', 'One island in the middle and one under every pillar, with nothing in between'];
 const ARENA = { HALF: 108, OUTER: 90, RING: 60, RING_POINTS: 12, HEAL: 41, FLIGHT_LOW: 73, FLIGHT_HIGH: 93, MIN_TOP: 70, MAX_TOP: 120, MIN_R: 2, MAX_R: 7, GATE_X: 100,
   OBSIDIAN: '#2b2140', OBSIDIAN_LIT: '#5a4684', CRYSTAL: '#ff7ad9', BARS: '#b9bac8', HEALS: '#ff7ad9', ROUND: '#8c80a4', LOW: 60, HIGH: 124, STEPS: 120 };
 /** ARGB pixels into a canvas. */
@@ -4941,14 +4941,14 @@ function openArena() {
       const value = A.ground === 2 ? 6 + Math.trunc(17 * s / 100) + ' blocks' : A.ground === 3 ? 8 + Math.trunc(20 * s / 100) + ' blocks' : A.ground === 4 ? 8 + Math.trunc(16 * s / 100) + ' blocks' : s < 34 ? 'narrow' : s < 67 ? 'wide' : 'widest';
       h += F.slider(what, value, s / 100, 'strength', 'How much of it');
       if (A.ground === 5 || A.ground === 4) h += F.btn(A.paths ? 'Paths: on' : 'Paths: off', 'paths', { on: A.paths, tip: A.ground === 5
-        ? 'Narrow paths to every island. Without them you need blocks or ender pearls; the way in always stays' : 'Narrow paths to pillars that stand in the moat. The four ways across always stay' });
+        ? 'Narrow paths to every island. Without them you need blocks or ender pearls. The way in always stays' : 'Narrow paths to pillars that stand in the moat. The four ways across always stay' });
     }
     return h;
   };
   const fight = () => {
     const n = A.pillars.length, c = A.crystals, healed = A.healed / 1000;
     let h = `<div class="fv">${n + (n === 1 ? ' pillar' : ' pillars')}</div>` + F.hint(c + (c === 1 ? ' crystal' : ' crystals') + (A.caged === 0 ? ', none caged' : ', ' + A.caged + ' caged')) +
-      `<div class="fheal"><i style="width:${healed * 100}%"></i></div>` + F.hint(c === 0 ? 'Nothing heals the dragon: a short fight' : healed > 0.995 ? 'Heals all the way round' : 'Heals on ' + Math.round(healed * 100) + '% of its round');
+      `<div class="fheal"><i style="width:${healed * 100}%"></i></div>` + F.hint(c === 0 ? 'Nothing heals the dragon, so it\'s a short fight' : healed > 0.995 ? 'Heals all the way round' : 'Heals on ' + Math.round(healed * 100) + '% of its round');
     if (A.chained > 0) h += F.hint(A.chained === 1 ? 'Two crystals are so close that one sets off the other' : A.chained + ' pairs of crystals are so close that one sets off the other');
     return h;
   };
@@ -4956,19 +4956,19 @@ function openArena() {
     let h = F.heading('Pillar');
     if (A.picked < 0) return h + F.hint('Click the map to put one down, drag to move it, right-click to take it away.');
     const [, , r, top, cr, real, heals, lifts] = A.pillars[A.picked];
-    h += F.choice(w, ['None', 'Open', 'Caged'], ['A bare pillar: cover from the dragon and its breath', 'A crystal in the open: one arrow is enough', 'A crystal behind iron bars: hard to hit from below'], cr, 'crystal');
+    h += F.choice(w, ['None', 'Open', 'Caged'], ['An empty pillar to hide behind', 'A crystal in the open. One arrow is enough', 'A crystal behind iron bars, so it\'s hard to hit from below'], cr, 'crystal');
     h += F.slider('Height', 'Y ' + top, (top - ARENA.MIN_TOP) / (ARENA.MAX_TOP - ARENA.MIN_TOP), 'top', 'Where its top is. The game\'s own go from Y 76 to 103. The wheel over the map does this too');
     h += F.slider('Width', 2 * r + 1 + ' blocks', (r - ARENA.MIN_R) / (ARENA.MAX_R - ARENA.MIN_R), 'radius', 'Wide ones hide more of you, slim ones are harder to stand on');
     if (real > top) h += F.hint('The ground there pushes it up to Y ' + real);
     if (cr) h += F.hint('Heals on ' + heals + '% of the dragon\'s round');
-    if (lifts) h += F.hint('It stands where the dragon flies: it climbs over the top');
+    if (lifts) h += F.hint('It\'s in the dragon\'s way, but the dragon just climbs over it');
     h += `<div class="soft fsmall">Repeat round the middle</div><div class="fch" style="--per:5">${[2, 3, 4, 6, 8].map(n => F.btn(n + 'x', 'repeat', { v: n, tip: 'This pillar ' + n + ' times, evenly round the middle' })).join('')}</div>`;
     return h + F.btn('Remove', 'remove', { tip: 'Take this pillar away (Delete, or right-click it)' });
   };
   const form = openForm({
     title: 'Dragon arena', sprite: 'ARENA',
-    head: () => [['Done', 'done', { cls: 'go', tip: 'Keep this arena (Esc). Undo in the painter takes it back' }],
-      ['Surprise me', 'surprise', { tip: 'An arena nobody made up: other pillars on other ground with every click' }],
+    head: () => [['Done', 'done', { cls: 'go', tip: 'Keep this arena (Esc). You can still undo it in the painter' }],
+      ['Surprise me', 'surprise', { tip: 'An arena that nobody made up. You get another one with every click' }],
       ['Undo', 'undo', { off: !A.canUndo, tip: 'Take the last change here back (Ctrl+Z, Ctrl+Y brings it back)' }]],
     cards: () => {
       const rw = Math.round(dlg.clientWidth / G), colR = wide() ? Math.max(118, Math.min(180, Math.round(rw * 0.27))) : Math.max(118, Math.round(rw * 0.42));
@@ -5052,7 +5052,7 @@ function openArena() {
       if (cr) { s.fillStyle = ARENA.CRYSTAL; s.fillRect(cx - 1, t - 4, 3, 3); }
       if (cr === 2) { s.fillStyle = ARENA.BARS; s.fillRect(cx - 3, t - 6, 7, 1); s.fillRect(cx - 3, t - 5, 1, 5); s.fillRect(cx + 3, t - 5, 1, 5); }
     });
-    mapCv.title = ''; side.title = 'How high the pillars are, in the order the dragon passes them. Drag one up or down. The violet band is where it flies: Y ' + ARENA.FLIGHT_LOW + ' to ' + ARENA.FLIGHT_HIGH;
+    mapCv.title = ''; side.title = 'How high the pillars are, in the order the dragon passes them. Drag one up or down. It flies in the violet band: Y ' + ARENA.FLIGHT_LOW + ' to ' + ARENA.FLIGHT_HIGH;
   }
   const blockAt = e => { const r = $('arMap').getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 * ARENA.HALF - ARENA.HALF, ((e.clientY - r.top) / r.height) * 2 * ARENA.HALF - ARENA.HALF]; };
   const levelAt = e => { const r = $('arSide').getBoundingClientRect(); return ARENA.LOW + (r.bottom - e.clientY) * (ARENA.HIGH - ARENA.LOW) / r.height; };
@@ -5167,8 +5167,8 @@ async function openLoot(ref) {
   const mine = () => {
     const t = table();
     return F.list(ownRows(), L.side === 'start' ? '-' : L.open, 'pick', 'lgo', 'No tables yet') +
-      F.btn('+ New...', 'new', { on: L.side === 'start', tip: 'A new loot table: empty, from one you saved, or from any of the game\'s' }) +
-      `<div class="fch" style="--per:2">${F.btn('Copy', 'copy', { off: !t || B.full, tip: 'A second table with the same items, to change' })}${F.btn('Delete', 'delete', { off: !t, tip: 'Delete this table. Chests that were to hold it get their usual loot again' })}</div>`;
+      F.btn('+ New...', 'new', { on: L.side === 'start', tip: 'Make a new loot table. Start empty, with one you saved, or with any table of the game' }) +
+      `<div class="fch" style="--per:2">${F.btn('Copy', 'copy', { off: !t || B.full, tip: 'Make a second table with the same items, so you can change it' })}${F.btn('Delete', 'delete', { off: !t, tip: 'Delete this table. Chests that use it get their usual loot again' })}</div>`;
   };
   const startRows = () => [['', 'Empty table', 0xF4E8D2, ''], ...L.lib.map((e, i) => ['#' + i, e.name, LOOT_OWN, 'saved']), ...CATALOG.loot.map(([id, n, c]) => [id, n, c, ''])];
   const begin = () => `<div class="fv">Start a new table from</div>` + F.hint('Nothing, one you saved, or a copy of what the game puts in its chests.') + search() +
@@ -5185,27 +5185,27 @@ async function openLoot(ref) {
   const itemsCard = t => {
     const list = items(t), avg = t.average;
     L.item = Math.max(0, Math.min(L.item, list.length - 1));
-    const about = !list.length ? 'Empty chests, so far' : avg < 1.05 && avg > 0.95 ? 'About 1 thing in a chest' : avg < 10 ? 'About ' + avg.toFixed(1) + ' things in a chest' : 'About ' + Math.round(avg) + ' things in a chest';
+    const about = !list.length ? 'Empty chests so far' : avg < 1.05 && avg > 0.95 ? 'About 1 thing in a chest' : avg < 10 ? 'About ' + avg.toFixed(1) + ' things in a chest' : 'About ' + Math.round(avg) + ' things in a chest';
     let h = `<div class="fsearch"><input data-fi="name" maxlength="32" value="${esc(t.name)}" spellcheck="false" autocomplete="off" title="The table's name"></div>` +
-      `<p class="fhint${avg > 27 ? ' warn' : ''}">${esc(about)}</p>` + F.list(entries(list), '#' + L.item, 'item', 'lgo', 'Add something to put in it') +
+      `<p class="fhint${avg > 27 ? ' warn' : ''}">${esc(about)}</p>` + F.list(entries(list), '#' + L.item, 'item', 'lgo', 'Put something in it first') +
       F.btn('+ Add items...', 'addItems', { tip: 'Any item of the game' });
     if (!list.length) return h;
     const i = list[L.item], e = lootItemRow(i[0]), magic = (e && e[3]) || i[4];
-    h += F.slider(e ? e[1] : i[0], i[1] >= LOOT_ALWAYS ? 'every chest' : lootChanceText(i[1]) + ' of chests', lootChanceSlider(i[1]), 'chance', 'How likely a chest has it. Every item has its own chance, whatever else is in there');
-    h += `<div class="fch" style="--per:2">${F.slider('At least', i[2], lootCountSlider(i[2]), 'min', 'The fewest a chest with this item holds')}${F.slider('At most', i[3], lootCountSlider(i[3]), 'max', 'The most a chest with this item holds')}</div>`;
-    return h + `<div class="fch" style="--per:2">${F.btn('Enchanted', 'ench', { on: i[4], off: !magic, tip: magic ? 'With a random enchantment; a book becomes an enchanted book' : 'This item can\'t be enchanted' })}${F.btn('Take out', 'out', { tip: 'Take this item out of the table' })}</div>`;
+    h += F.slider(e ? e[1] : i[0], i[1] >= LOOT_ALWAYS ? 'every chest' : lootChanceText(i[1]) + ' of chests', lootChanceSlider(i[1]), 'chance', 'How likely it is that a chest has this. Every item has its own chance, whatever else is in there');
+    h += `<div class="fch" style="--per:2">${F.slider('At least', i[2], lootCountSlider(i[2]), 'min', 'At least this many, if the chest has this item')}${F.slider('At most', i[3], lootCountSlider(i[3]), 'max', 'At most this many, if the chest has this item')}</div>`;
+    return h + `<div class="fch" style="--per:2">${F.btn('Enchanted', 'ench', { on: i[4], off: !magic, tip: magic ? 'With a random enchantment. A book becomes an enchanted book' : 'This item can\'t be enchanted' })}${F.btn('Take out', 'out', { tip: 'Take this item out of the table' })}</div>`;
   };
   const games = () => {
     const rows = find(gameRows(), q()).map(r => { const s = swapOf(r[0]); return [r[0], r[1], r[2], s ? (s[2] ? 'Added' : 'Mine') : '']; });
     const all = rows.length > 1 && rows.some(r => r[0] === L.gameId);
     L.shown = rows.map(r => r[0]);
     return search() + F.list(rows, L.gameId, 'game', 'lgo') +
-      F.btn('Same for these ' + rows.length, 'sameAll', { off: !all, tip: all ? 'Every table in this list gets the setting of the one picked. Search for "village" first, and it is all village chests' : 'Pick a table first' });
+      F.btn('Same for these ' + rows.length, 'sameAll', { off: !all, tip: all ? 'Gives every table in this list the same setting as this one. Search for "village" first to do all village chests at once' : 'Pick a table first' });
   };
   const swap = () => {
     const e = gameRows().find(r => r[0] === L.gameId);
-    if (!e) return `<div class="fv">Chests all over the world</div>` + F.hint('Pick a table on the left to put yours in its place, or add yours to it. It counts for every chest that uses it, in this whole world: '
-      + 'structures of the game and of mods, villages, mine carts. Chests nobody has opened yet change too.') + F.hint('For one building, structure or village only: pick the loot in its own panel in the painter.');
+    if (!e) return `<div class="fv">Chests all over the world</div>` + F.hint('Pick a table on the left. You can put your own in its place, or add yours to it. It counts for every chest in this world that uses it, so also for '
+      + 'structures of the game and of mods, villages, mine carts. Chests nobody has opened yet change too.') + F.hint('If it\'s only for one building, structure or village, pick the loot in its own panel in the painter.');
     const s = swapOf(e[0]), own = ownRows();
     let h = `<div class="fv">${esc(e[1])}</div><div class="fch" style="--per:3">` + F.btn('As usual', 'swapKind', { v: 0, on: !s, tip: 'What the game puts in it' }) +
       F.btn('Mine', 'swapKind', { v: 1, on: s && !s[2], off: !own.length, tip: own.length ? 'Your table instead of the usual loot' : 'Make a table first' }) +
@@ -5260,7 +5260,7 @@ async function openLoot(ref) {
           L.lib = ui.lootLib = ui.lootLib.filter(e => e.name.toLowerCase() !== t.name.toLowerCase());
           ui.lootLib.push({ name: t.name, items: t.items, bytes: buf });
           keepLootLibrary().then(() => { L.lib = ui.lootLib; form.render(); });
-          return form.toast('Saved: it is under New in every painting now');
+          return form.toast('Saved. You\'ll find it under New in every painting now');
         }
         case 'download': if (t) saveBytes(E.lootFile(t.id), (t.id || 'loot') + '.landloot', 'application/octet-stream'); return;
         case 'tab': L.tab = v; if (v === 'mine' && !table()) L.side = 'start'; return;
@@ -5282,7 +5282,7 @@ async function openLoot(ref) {
             const c = CATALOG.lootContents[v], e = CATALOG.loot.find(r => r[0] === v);
             if (!c) return form.toast('This table can\'t be read here');
             name = 'My ' + e[1].toLowerCase(); list = lootItemsText(c.items);
-            if (c.left > 0) note = c.left === 1 ? '1 thing left out: maps and potions can\'t be copied' : c.left + ' things left out: maps and potions can\'t be copied';
+            if (c.left > 0) note = c.left === 1 ? '1 thing left out, because maps and potions can\'t be copied' : c.left + ' things left out, because maps and potions can\'t be copied';
           }
           const id = op('new', list, name); if (!id) return;
           show(id);
@@ -5343,7 +5343,7 @@ async function openLoot(ref) {
     e.preventDefault();
     const n = await addLootFiles([...e.dataTransfer.files]);
     L.lib = ui.lootLib;
-    form.toast(n === 0 ? 'No loot table in there (.landloot)' : n === 1 ? '1 table added: it is under New' : n + ' tables added: they are under New');
+    form.toast(n === 0 ? 'No loot table in there (.landloot)' : n === 1 ? '1 table added. You\'ll find it under New' : n + ' tables added. You\'ll find them under New');
     if (n) { L.tab = 'mine'; L.side = 'start'; }
     form.render();
   });
@@ -5354,7 +5354,7 @@ function lootFileIn(form, L) {
   inp.onchange = async () => {
     const n = await addLootFiles([...inp.files]);
     L.lib = ui.lootLib;
-    form.toast(n === 0 ? 'No loot table in there (.landloot)' : n === 1 ? '1 table added: it is under New' : n + ' tables added: they are under New');
+    form.toast(n === 0 ? 'No loot table in there (.landloot)' : n === 1 ? '1 table added. You\'ll find it under New' : n + ' tables added. You\'ll find them under New');
     form.render();
   };
   inp.click();
@@ -5449,9 +5449,9 @@ function openRoadStyle(village) {
       if (more) h += F.slider('Share', Math.round(w * 100 / sum) + '%', (w - 1) / 19, 'weight:' + k, 'How much of this block is in the mix');
     });
     if (R.paving.length < 8) h += F.btn('Add a block', 'paveAdd', { tip: 'Mix another block into the paving, up to 8' });
-    h += F.slider('Worn', R.wear + '%', R.wear / 100, 'wear', 'How much of the paving is gone, most of it along the edges');
-    h += F.slider('Width here', String(R.road), (R.road - 1) / 15, 'road', 'Only for the picture: each road has its own width');
-    h += toggle('Slabs on slopes', R.steps, 'steps', 'Slabs where the road climbs, so nobody has to jump. Needs a block that has slabs');
+    h += F.slider('Worn', R.wear + '%', R.wear / 100, 'wear', 'How worn the road is. Most of what\'s gone is along the edges');
+    h += F.slider('Width here', String(R.road), (R.road - 1) / 15, 'road', 'This is only for the picture, each road has its own width');
+    h += toggle('Slabs on slopes', R.steps, 'steps', 'Puts slabs where the road goes up, so nobody has to jump. It needs a block that has slabs');
     h += F.heading('Edge', !!R.edge, 'edgeOn', 'A kerb of another block along both sides');
     if (R.edge) h += block(R.edge, 'EDGE', 'Click, then pick the kerb\'s block in the list');
     h += F.heading('Lamps', !!R.lamps, 'lampsOn', 'Lamp posts beside the road');
@@ -5464,7 +5464,7 @@ function openRoadStyle(village) {
     if (R.bridge !== 4) {
       h += R.bridgeBlock ? block(R.bridgeBlock, 'BRIDGE', R.nether ? 'Click, then pick what bridges are made of. Wood that burns becomes crimson wood here' : 'Click, then pick what bridges are made of')
         : slotRow('', 'Goes with the paving', 0x9A8A78, 'BRIDGE', undefined, 'Click, then pick what bridges are made of');
-      h += toggle('Over lakes and sea', R.overWater, 'overWater', R.nether ? 'On: a bridge over the lava sea too. Off: a causeway of rock' : 'On: a bridge over open water too. Off: a causeway of earth');
+      h += toggle('Over lakes and sea', R.overWater, 'overWater', R.nether ? 'If it\'s on, you get a bridge over the lava sea too. If it\'s off, the road goes over a dam of rock' : 'If it\'s on, you get a bridge over open water too. If it\'s off, the road goes over a dam of earth');
     }
     h += F.heading('Tunnels') + (R.lining ? block(R.lining, 'LINING', 'Click, then pick what tunnels are lined with') : slotRow('', 'Bare rock', 0x7F7F7F, 'LINING', undefined, 'Click, then pick what tunnels are lined with'));
     return h + toggle('Lights inside', R.tunnelLights, 'tunnelLights', 'Hang the light of the lamps from the roof');
@@ -5475,7 +5475,7 @@ function openRoadStyle(village) {
   const form = openForm({
     title: '', sprite: '',
     head: () => [['Done', 'done', { cls: 'go', tip: 'Use this style (Esc)' }],
-      ['Save', 'save', { tip: 'Keep it under this name for other roads and paintings: it is in your list of styles in every painting in this browser. Download gives the .landroad file for the game\'s landsmith/roads folder' }],
+      ['Save', 'save', { tip: 'Keep it under this name for other roads and paintings. You\'ll find it in your list of styles in every painting in this browser. Download gives the .landroad file for the game\'s landsmith/roads folder' }],
       ['Download', 'download', { tip: 'This style as a .landroad file, to share or to put in the game\'s landsmith/roads folder' }]],
     cards: () => {
       const rw = Math.round(dlg.clientWidth / G), lw = Math.max(138, Math.min(230, Math.round((rw - 12) * 46 / 100)));
@@ -5504,7 +5504,7 @@ function openRoadStyle(village) {
         case 'save': {
           const bytes = E.styleFile();
           keepMakerFile('styleLibrary', R.name, bytes).then(() => form.render());
-          return form.toast('Saved as ' + R.name + ': it is in your list of styles in every painting now');
+          return form.toast('Saved as ' + R.name + ': you\'ll find it in your list of styles in every painting now');
         }
         case 'download': return saveBytes(E.styleFile(), (R.name || 'road').replace(/[^\w .-]+/g, '_') + '.landroad', 'application/octet-stream');
         case 'slot': {
@@ -5577,13 +5577,13 @@ function openVillageMaker(resume) {
     const h = L.fromVillage ? chosen(L.shown) : null, centre = L.fromVillage && L.shown === '#centre' && V.centre;
     let out = `<div class="fv">${n === 1 ? '1 kind of house' : n + ' kinds of house'}</div>` + F.list(rows, L.fromVillage ? L.shown : '', 'shownMine', 'lgo');
     if (h) {
-      out += F.slider('How often', h.weight === 0 ? 'at least only' : h.weight + ' of 10', h.weight / 10, 'weight', 'Next to the others: 10 is ten times as often as 1. At 0 only the number at least is built');
-      out += F.slider('At least', h.min === 0 ? 'none' : String(h.min), Math.sqrt(h.min / 99), 'min', 'So many are built first, as far as there is room');
-      out += F.slider('At most', h.max === 0 ? 'any number' : String(h.max), h.max === 0 ? 1 : Math.sqrt(h.max / 100), 'max', 'One town hall, two smithies: set how many there may be');
-      out += F.slider('Height', h.lift === 0 ? 'on the ground' : h.lift > 0 ? h.lift + ' up' : -h.lift + ' deep', (h.lift + 16) / 32, 'lift', 'How deep it stands in the ground; right for the game\'s houses, and read from the door for yours');
-      out += `<div class="fch" style="--per:3">${F.btn('Turn', 'turn', { tip: 'Another side to the street: the picture shows the front on the left' })}${F.btn('Middle', 'toMiddle', { tip: 'Build it in the middle of the village, on a square' })}${F.btn('Remove', 'remove', { tip: 'Take it out of the village' })}</div>`;
+      out += F.slider('How often', h.weight === 0 ? 'at least only' : h.weight + ' of 10', h.weight / 10, 'weight', 'Compared to the others: 10 comes ten times as often as 1. At 0 you only get the number under At least');
+      out += F.slider('At least', h.min === 0 ? 'none' : String(h.min), Math.sqrt(h.min / 99), 'min', 'You get at least this many, as long as there\'s room');
+      out += F.slider('At most', h.max === 0 ? 'any number' : String(h.max), h.max === 0 ? 1 : Math.sqrt(h.max / 100), 'max', 'The most you can get, for when you want one town hall and two smithies');
+      out += F.slider('Height', h.lift === 0 ? 'on the ground' : h.lift > 0 ? h.lift + ' up' : -h.lift + ' deep', (h.lift + 16) / 32, 'lift', 'How deep it stands in the ground. It\'s already right for the game\'s houses, and for yours it\'s read from the door');
+      out += `<div class="fch" style="--per:3">${F.btn('Turn', 'turn', { tip: 'Turn another side to the street. The front is on the left in the picture' })}${F.btn('Middle', 'toMiddle', { tip: 'Build it in the middle of the village, on a square' })}${F.btn('Remove', 'remove', { tip: 'Take it out of the village' })}</div>`;
     } else if (centre) {
-      out += `<div class="fch" style="--per:2">${F.btn('Turn', 'turnCentre', { tip: 'Another side to the main street' })}${F.btn('Open square', 'openSquare', { tip: 'Nothing in the middle: an open square' })}</div>`;
+      out += `<div class="fch" style="--per:2">${F.btn('Turn', 'turnCentre', { tip: 'Another side to the main street' })}${F.btn('Open square', 'openSquare', { tip: 'Put nothing in the middle, so it\'s an open square' })}</div>`;
       out += F.btn('Remove all houses', 'removeAll', { off: !n, tip: 'Start with an empty list' });
     } else out += F.btn('Remove all houses', 'removeAll', { off: !n, tip: 'Start with an empty list' });
     return out;
@@ -5601,14 +5601,14 @@ function openVillageMaker(resume) {
   };
   const streets = w => {
     let h = '<div class="fv">Layout</div>' + F.choice(w, LAYOUTS.map(l => l[0]), LAYOUTS.map(l => l[1]), V.layout, 'layout');
-    h += F.slider('Houses', String(V.count), houseSlider(V.count), 'count', 'How many houses it gets, as far as the land has room');
+    h += F.slider('Houses', String(V.count), houseSlider(V.count), 'count', 'How many houses it gets, as long as there\'s room');
     h += F.slider('Room between', V.gap + (V.gap === 1 ? ' block' : ' blocks'), V.gap / MAX_GAP, 'gap', 'Blocks between one house and the next');
     h += F.heading('Streets') + F.btn(V.street, 'pickStreet', { on: L.pick === 'street', tip: 'Click, then pick a road style in the list' });
     h += F.btn('Edit this style', 'editStreet', { tip: 'Blocks, lamps, hedges and trees along the streets' });
     h += F.slider('Main street', V.mainWidth + ' wide', (V.mainWidth - 1) / 8, 'mainWidth', 'Side streets are a little narrower');
     h += F.heading('Wall') + F.choice(w, VILLAGE_WALLS.map(x => x[0]), VILLAGE_WALLS.map(x => x[1]), V.wall, 'wall');
     if (V.wall !== 0) h += F.btn(V.wallBlock ? V.wallName : 'Its usual block', 'pickWall', { on: L.pick === 'wall', tip: 'Click, then pick what the wall is made of' });
-    h += F.heading('People') + F.slider('Villagers', V.villagers === 0 ? 'abandoned' : V.villagers + '% of the beds', V.villagers / 100, 'villagers', 'At 0 nobody lives there: dark, with cobwebs');
+    h += F.heading('People') + F.slider('Villagers', V.villagers === 0 ? 'abandoned' : V.villagers + '% of the beds', V.villagers / 100, 'villagers', 'At 0 nobody lives there, and it\'s dark and full of cobwebs');
     return h + F.btn('Iron golem: ' + (V.golem ? 'yes' : 'no'), 'golem', { on: V.golem, tip: 'One stands guard from the start' });
   };
   const planAndPicker = () => {
@@ -5622,7 +5622,7 @@ function openVillageMaker(resume) {
   const form = openForm({
     title: '', sprite: '',
     head: () => [['Done', 'done', { cls: 'go', tip: 'Use this village type (Esc)' }],
-      ['Save', 'save', { off: !V.houses.length, tip: 'Keep it under this name for other paintings: it is in your list of villages in every painting in this browser. It holds your own buildings too' }],
+      ['Save', 'save', { off: !V.houses.length, tip: 'Keep it under this name for other paintings. You\'ll find it in your list of villages in every painting in this browser. Your own buildings are inside it' }],
       ['Download', 'download', { off: !V.houses.length, tip: 'This village type as a .landvillage file, to share or to put in the game\'s landsmith/villages folder' }],
       ['Layout', 'tab', { v: 'streets', off: L.tab === 'streets', tip: 'How it is laid out, its streets, its wall and its people' }],
       ['Houses', 'tab', { v: 'houses', off: L.tab === 'houses', tip: 'Which houses, and how many of each' }]],
@@ -5652,7 +5652,7 @@ function openVillageMaker(resume) {
         case 'save': {
           const bytes = E.villageFile();
           keepMakerFile('villageLibrary', V.name, bytes).then(() => form.render());
-          return form.toast('Saved as ' + V.name + ': it is in your list of villages in every painting now');
+          return form.toast('Saved as ' + V.name + ': you\'ll find it in your list of villages in every painting now');
         }
         case 'download': return saveBytes(E.villageFile(), (V.name || 'village').replace(/[^\w .-]+/g, '_') + '.landvillage', 'application/octet-stream');
         case 'shownMine': L.shown = v; L.fromVillage = true; return;
@@ -5770,10 +5770,10 @@ const rulePercent = p => p === 100 ? 'Normal' : p === 0 ? 'None' : p + '%';
 /** 0 to 100% on the left half, 100 to 400% on the right, in steps of 5 and 25. */
 const ruleSlider = p => p <= 100 ? p / 200 : 0.5 + (p - 100) / 600;
 const ruleAt = f => f <= 0.5 ? Math.round(f * 40) * 5 : 100 + Math.round((f - 0.5) * 24) * 25;
-const RULE_STRUCTURES = [['As the painting', 'The same as the setting for the whole painting'], ['All', 'Villages, temples, mineshafts: whatever the game and your mods would build'],
-  ['Underground', 'Only what is out of sight: mineshafts, trial chambers'], ['None', 'Nothing builds itself here. What you place yourself still does']];
-const RULE_MOBS = [['Normal', 'Usual', 'As usual for the biome'], ['Never', 'Never', 'Never appears by itself here, phantoms and patrols included'], ['Rare', 'Rare', 'A quarter as often as usual'],
-  ['Often', 'Often', 'Four times as often as usual'], ['Also here', 'Add', 'Lives here even if the biome does not have it. It still needs a spot it can stand on: grass, darkness, water']];
+const RULE_STRUCTURES = [['As the painting', 'The same as the setting for the whole painting'], ['All', 'Everything the game and your mods would build, like villages, temples and mineshafts'],
+  ['Underground', 'Only what you can\'t see from above, like mineshafts and trial chambers'], ['None', 'Nothing builds itself here. What you place yourself still does']];
+const RULE_MOBS = [['Normal', 'Usual', 'As usual for the biome'], ['Never', 'Never', 'Never shows up here by itself, and that includes phantoms and patrols'], ['Rare', 'Rare', 'A quarter as often as usual'],
+  ['Often', 'Often', 'Four times as often as usual'], ['Also here', 'Add', 'Lives here even if the biome doesn\'t have it. It still needs a spot where it can stand, like grass, darkness or water']];
 function openRegionRules() {
   let R = JSON.parse(E.rulesState());
   if (!R) return;
@@ -5791,16 +5791,16 @@ function openRegionRules() {
   const amount = (label, v, act, tip) => F.slider(label, rulePercent(v), ruleSlider(v), act, tip).replace('<input', '<input class="mid"');
   const left = () => {
     let h = '<div class="soft fsmall">Random structures</div><div class="fch" style="--per:2">' + RULE_STRUCTURES.map(([n, t], i) => F.btn(n, 'structures', { v: i, on: R.structures === i, tip: t })).join('') + '</div>';
-    h += amount('Monsters', R.monsters, 'monsters', 'None at 0, except mobs set to Also here. Spawners, raids and mobs that belong to a structure stay');
+    h += amount('Monsters', R.monsters, 'monsters', 'At 0 there are none, except mobs you set to Also here. Spawners, raids and mobs that belong to a structure stay');
     h += amount('Animals', R.animals, 'animals', 'The herds a new world starts with, and those that come later. Bats too');
     h += amount('Water life', R.water, 'water', 'Fish, squid, dolphins and the like');
-    h += F.hint('Mobs follow the rules at once. Structures and ores only in land that is made from now on.');
+    h += F.hint('The rules for mobs work right away. Structures and ores only change in land that\'s made from now on.');
     if (R.others) h += F.btn('Use for all regions', 'all', { tip: 'Every region gets these rules. Ctrl+Z in the painter takes it back' });
     return h;
   };
   const right = () => {
     const t = L.tab, n = k => Object.keys(k).length;
-    let h = `<div class="fch" style="--per:2">${F.btn(n(R.mobs) ? 'Mobs (' + n(R.mobs) + ')' : 'Mobs', 'tab', { v: 0, on: t === 0, tip: 'A rule for a single mob' })}${F.btn(n(R.ores) ? 'Ores (' + n(R.ores) + ')' : 'Ores', 'tab', { v: 1, on: t === 1, tip: 'How much of a single ore, on top of the Ores layer' })}</div>`;
+    let h = `<div class="fch" style="--per:2">${F.btn(n(R.mobs) ? 'Mobs (' + n(R.mobs) + ')' : 'Mobs', 'tab', { v: 0, on: t === 0, tip: 'A rule for a single mob' })}${F.btn(n(R.ores) ? 'Ores (' + n(R.ores) + ')' : 'Ores', 'tab', { v: 1, on: t === 1, tip: 'Change how much there is of one ore, on top of what the Ores layer does' })}</div>`;
     h += `<div class="fsearch"><input data-fi="search" placeholder="Search..." maxlength="64" value="${esc(L.queries[t])}" spellcheck="false" autocomplete="off"></div>`;
     const s = L.queries[t].toLowerCase().trim();
     const rows = all(t).filter(r => !s || r[1].toLowerCase().includes(s) || r[0].includes(s)).map(([id, name, c]) => {
@@ -5816,7 +5816,7 @@ function openRegionRules() {
   };
   const form = openForm({
     title: R.label + ': rules', sprite: '',
-    head: () => [['Done', 'done', { cls: 'go', tip: 'Back to the painter (Esc)' }], ['Clear', 'clear', { off: R.none, tip: 'Everything in this region as in the rest of the world' }]],
+    head: () => [['Done', 'done', { cls: 'go', tip: 'Back to the painter (Esc)' }], ['Clear', 'clear', { off: R.none, tip: 'Make this region the same as the rest of the world again' }]],
     cards: () => {
       const rw = Math.round(dlg.clientWidth / G), lw = Math.max(140, Math.min(200, Math.round((rw - 12) * 2 / 5)));
       dlg.style.setProperty('--lcl', lw * G + 'px');
