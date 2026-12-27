@@ -923,9 +923,7 @@ function structurePanel(pw) {
   return h + help(hlp);
 }
 
-// ---- the set-up pages ------------------------------------------------------------------------------------------------
-const KIND_COLORS = [0x7FD1AE, 0x5B8FD6, 0x8FC866, 0xE3C98A, 0x9ACD6B, 0x5B8FD6, 0xA5D67B, 0xCFDBE6, 0x8C8279, 0xD87C43,
-  0x3F7FD0, 0xE0642A, 0xEFDCA4, 0x3EA04A, 0x6FB4F2, 0xC9B6E8, 0xB8D4F0];
+// ---- the set-up pages -----------------------------------------------------------------------------------------------
 function templatesSetup(pw) {
   return `<div class="list" id="tlist"></div>
     <button id="pgBuild" class="go" title="Pick a ready-made world, change its settings while you see what happens, and build it">${textW('Settings & build...') + 4 <= pw - 12 ? 'Settings &amp; build...' : 'Build...'}</button>
@@ -1167,7 +1165,7 @@ function fillList() {
     const kinds = tplInit().kinds.map((k, i) => [k, i]).filter(([k]) => k.dim === S.dim);
     tl.style.flex = `0 1 ${kinds.length * 12 * G}px`;
     tl.innerHTML = kinds.map(([k, i], n) => `<button class="row${i === ui.kind ? ' on' : ''}" data-tkind="${i}" title="${esc('template:' + k.title + ' ' + k.description)}">` +
-      `<i class="sw" style="background:${hex(KIND_COLORS[n % KIND_COLORS.length])}"></i><span class="t">${esc(k.title)}</span></button>`).join('');
+      `<i class="sw" style="background:${hex(k.color)}"></i><span class="t">${esc(k.title)}</span></button>`).join('');
     return;
   }
   if (fillTicks()) return;
