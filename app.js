@@ -3384,7 +3384,7 @@ function openPreview(px, py, sculptOn) {
       }
     }
     h += `<div class="gap3"></div><div class="two">${tg('Undo', false, 'undo', 'Take the last step back (Ctrl+Z)')}${tg('Redo', false, 'redo', 'Do it again (Ctrl+Y)')}</div>
-      <p class="soft schelp">${esc(t.mode === 2 ? 'Click a shape to remove it.' : t.mode === 1 ? t.from ? 'Click where it ends. Esc starts over.' : 'Click where it starts.' : 'Drag over the land. Turn it with the right button.')}</p>`;
+      <p class="soft schelp">${esc(t.mode === 2 ? 'Click a shape to remove it.' : t.mode === 1 ? t.from ? 'Click where it ends. Esc starts over.' : 'Click where it starts.' : 'Drag over the land. The right button turns the view.')}</p>`;
     const keep = pvTools.scrollTop;
     pvTools.innerHTML = h;
     pvTools.scrollTop = keep;
