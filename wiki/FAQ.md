@@ -16,7 +16,7 @@ Your world still opens. Everything you've explored stays, and new chunks are pla
 No, there's no terrain to paint in a superflat world. Default, Large Biomes and Amplified do work.
 
 **Can I use it on a server?**
-Yes, and your players don't need the mod. See [Servers](Servers).
+Yes, and your players don't need the mod. If they can't get in, it's probably the [whitelist](Servers#nobody-can-join), which is on for new servers since 26.3. Everything else is on the [Servers](Servers) page.
 
 **Will there be other versions, or Forge?**
 Yes, other versions and mod loaders are coming, but I want this one to be properly tested first. I don't have a date yet.
