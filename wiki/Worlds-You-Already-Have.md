@@ -25,7 +25,7 @@ You start with an empty canvas, so you see your own world from above.
 
 When you press **Apply**, land nobody has visited follows the painting. For the land you've explored, you choose to keep it or rebuild it. How that works is in [Painting while playing](Painting-While-Playing#explored-land), and so is how to undo your last five changes.
 
-![The plan before anything is rebuilt](images/wild_plan.png)
+![The plan before anything is rebuilt](images/live_apply.png)
 
 At the edge of your paint, the new land slopes over into the ground around it, and down to any buildings that stay. That slope needs some room. A mountain gets its full height about 60 blocks away from a house or from land you're keeping, so don't paint it right against the kitchen window.
 

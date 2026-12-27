@@ -39,7 +39,7 @@ If you changed something in land that's already explored, **Apply** asks what it
 | **Leave builds alone** | houses, farms, chests, bases underground and villages stay as they are, and the land is made again right up to them |
 | **Rivers and roads** | new ones are laid through land that stays, around whatever is built |
 
-You always see on a map what's going to happen before anything changes.
+You always see on a map what's going to happen before anything changes. Green gets made again, and yellow has something built in it that stays.
 
 If you turn **Leave builds alone** off, villages that stood in that land are built again on the new ground. Everything else that was built there is gone.
 
@@ -51,7 +51,11 @@ If you only painted floating islands, the ground below them stays as it is, with
 
 New land starts at the height of the land or the build beside it and climbs from there. About 60 blocks further on it's as high as you painted it, even if that's a huge mountain. Anything you paint closer than that comes out lower.
 
-So give a mountain some room. If you paint one right around your house, the house ends up in a dip in the middle of it.
+So give a mountain some room. If you paint one right around your house, the house survives, but it ends up at the bottom of a deep hole.
+
+![A mountain with a deep hole in it, where the land goes down to a house that stayed](images/house_mountain.jpg)
+
+*There's a house at the bottom of that hole. It's fine, but the view isn't what it used to be.*
 
 ## While it works
 
