@@ -21,13 +21,13 @@ You start with an empty canvas, so you see your own world from above.
 
 ![Explored land on the canvas](images/wild_canvas.png)
 
-**Raise**, **Lower**, **Flatten** and **Smooth** start from the ground that's already there. Everything else works like it does in any other world.
+**Raise**, **Lower**, **Flatten** and **Smooth** start from the ground that's already there, and so do stamps. When you point at land you haven't painted, the bottom of the map tells you how high it is. Everything else works like it does in any other world.
 
 When you press **Apply**, land nobody has visited follows the painting. For the land you've explored, you choose to keep it or rebuild it. How that works is in [Painting while playing](Painting-While-Playing#explored-land), and so is how to undo your last five changes.
 
 ![The plan before anything is rebuilt](images/wild_plan.png)
 
-At the edge of your paint, the new land slopes over into the ground around it, and down to any buildings that stay.
+At the edge of your paint, the new land slopes over into the ground around it, and down to any buildings that stay. That slope needs some room. A hill of 45 blocks only gets its full height if the top is about 60 blocks away from a house you're keeping, so don't paint your mountain right against the kitchen window.
 
 ## On a server
 

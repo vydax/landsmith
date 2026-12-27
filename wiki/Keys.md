@@ -73,3 +73,13 @@ The painter's keys only work in the painter, so it's fine if they're the same as
 | W, A, S, D | move |
 | Arrow keys | turn and tilt |
 | Drag, right-drag, wheel | turn, move, zoom |
+
+While you're [sculpting](3D-Sculpting#turn-tilt-and-roll):
+
+| Key | |
+|---|---|
+| Shift+wheel | brush size |
+| R, or Ctrl+wheel | turn the shape |
+| T, or Alt+wheel | tilt it |
+| G, or Ctrl+Alt+wheel | roll it |
+| Shift with R, T or G | the other way |

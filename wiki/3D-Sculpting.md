@@ -43,6 +43,20 @@ Under those buttons you pick the shape of the brush. It's used for **Brush** and
 
 These only come out exactly like that with **Rough** at 0%.
 
+## Turn, tilt and roll
+
+Every shape except the ball can be turned any way you like. Lay a cylinder down and you've got a log, stand a cone on its head, or lean a slab against a mountain.
+
+![Built in the game: a cylinder lying down, a cone leaning over and a cube standing on its corner](images/sculpt_turned.jpg)
+
+| Slider | What it does | Key | Mouse wheel |
+|---|---|---|---|
+| **Turn** | turns the shape about, like a compass needle | R | hold Ctrl |
+| **Tilt** | tips it over: at 90° it lies down, at 180° it stands on its head | T | hold Alt |
+| **Roll** | tips it over sideways | G | hold Ctrl and Alt |
+
+Hold Shift with a key to go back the other way. You see the outline of the brush turn along, and **Upright** stands it up straight again.
+
 ## On the flat map
 
 Everything you sculpt also shows on the normal map, in every layer, so you won't paint a village on top of your own cave. When you have the **3D sculpting** layer open, the things you built have a green edge and the things you carved have an orange one. Two dotted lines are a tunnel that runs under the ground.
