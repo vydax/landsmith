@@ -258,6 +258,7 @@ dialog:has(.saves) .namebox{gap:calc(4*var(--g));height:calc(14*var(--g));flex:n
 dialog:has(.saves) .namebox input{height:calc(14*var(--g));border:var(--g) solid var(--ink);background:var(--btn);padding:0 calc(2*var(--g));border-radius:0;font:inherit;color:var(--ink);outline:none}
 dialog:has(.saves) .namebox button{width:calc(50*var(--g));height:calc(14*var(--g));min-height:0;padding:0;flex:none}
 dialog:has(.saves) .df button:not([data-close]){width:calc(52*var(--g));padding:0}
+dialog:has(.saves) .df #svDown,dialog:has(.saves) .df #svOpen{width:auto;padding:0 calc(4*var(--g))}
 .svfoot{position:relative;flex:none;height:calc(9*var(--g));margin-top:calc(-5*var(--g));text-align:right;line-height:calc(9*var(--g))}
 .svmsg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(23*var(--g));background:var(--ink);color:#f0e2c8;padding:calc(1*var(--g)) calc(4*var(--g)) 0;height:calc(11*var(--g));line-height:calc(10*var(--g));white-space:nowrap;max-width:100%;overflow:hidden;display:none}
 .svmsg.on{display:block}
