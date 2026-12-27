@@ -8,6 +8,9 @@
 
 **Set up**
 - [Templates](Templates)
+  - [Overworld](Overworld-Templates)
+  - [Nether](Nether-Templates)
+  - [End](End-Templates)
 - [Images](Images)
 - [Map & edges](Map-and-Edges)
 

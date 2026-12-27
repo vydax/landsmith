@@ -8,7 +8,7 @@ Click the **Nether** tab above the list, or press **U**. The Nether has its own 
 |---|---|
 | **Lava & land** | the sea is lava. Paint land to lift ground out of it. Water boils away here, so there is none |
 | **Floor height** | how high the ground is |
-| **Roof height** | how high the roof hangs. Low for tunnels, high for great halls. Paint it down to the floor and it becomes a wall of solid rock |
+| **Roof height** | how high the roof hangs. Low for tunnels, high for great halls. Paint it 4 blocks or more under the floor and you get a wall of solid rock, all the way up |
 | **Lava rivers** | rivers here are always lava |
 | **Hanging islands** | the Nether's version of [sky islands](Sky-Islands), in the space between floor and roof |
 
@@ -20,7 +20,7 @@ There are nine road styles just for the Nether: Soul trail, Fungus track, Blacks
 
 ## Start from a template
 
-There are four of them: [Fungus forests, Lava isles, Cavern halls and Soul canyons](Templates#the-nether).
+There are [30 templates for the Nether](Nether-Templates). Some look like the Nether you know, with better views, and others are a maze, a dead city or one gigantic pit.
 
 ![The Fungus forests template](images/template_fungus_forests.jpg)
 

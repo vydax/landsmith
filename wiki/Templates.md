@@ -1,4 +1,4 @@
-A template is a finished world that you can use as a starting point. There are 17 for the Overworld, 4 for the Nether and 4 for the End, and they all have their own sliders. Once you've built one it's a normal painting, so change whatever you want about it.
+A template is a finished world that you can use as a starting point. There are 90 of them, 30 for each dimension, and they all have their own sliders. Once you've built one it's a normal painting, so change whatever you want about it.
 
 ![The templates screen](images/templates.png)
 
@@ -45,34 +45,10 @@ A template replaces what you've painted in this dimension. If you did that by ac
 
 Some templates have a few extra ones. You can set how many islands there are and how many of those are volcanoes, for example, how often the craters hold lava and the lava runs down the slopes, or how high the sky islands float.
 
-## Overworld
+## All of them
 
-| | |
-|---|---|
-| ![Island](images/template_island.jpg)<br>**Island**<br>One big island with mountains in the middle and beaches all around. | ![Archipelago](images/template_archipelago.jpg)<br>**Archipelago**<br>Dozens of islands, big and small, in a warm shallow sea. |
-| ![Continent](images/template_continent.jpg)<br>**Continent**<br>Lots of land, with mountain ranges, forests, plains and rivers. | ![Coastline](images/template_coastline.jpg)<br>**Coastline**<br>Land with bays and headlands in the west, open sea in the east. |
-| ![Valley](images/template_valley.jpg)<br>**Valley**<br>A green valley with a lake, and high snowy mountains all around it. | ![Lakeland](images/template_lakes.jpg)<br>**Lakeland**<br>Rolling hills, woods and a lot of lakes. |
-| ![Hills](images/template_hills.jpg)<br>**Hills**<br>Long rolling hills with ponds and streams, like the English downs. | ![Alpine](images/template_alpine.jpg)<br>**Alpine**<br>High snowy mountains that come down to green foothills and long lakes, like the Alps. |
-| ![Fjords](images/template_fjords.jpg)<br>**Fjords**<br>A high, cold coast where long arms of the sea cut deep into the land, with rocky little islands offshore, like western Norway. | ![Canyonlands](images/template_canyons.jpg)<br>**Canyonlands**<br>Dry red land with deep stepped canyons, mesas and a few lone buttes, like the Colorado Plateau. |
-| ![River delta](images/template_delta.jpg)<br>**River delta**<br>Flat, swampy land where a big river splits into lots of channels before it reaches the sea, like the Mississippi delta. | ![Volcano island](images/template_volcano.jpg)<br>**Volcano island**<br>One tall volcano with a broken crater rim. It's bare rock at the top and jungle further down, like Hawaii. |
-| ![Atolls](images/template_atolls.jpg)<br>**Atolls**<br>Rings of small sandy islands around shallow lagoons, in a warm open sea, like the Maldives. | ![Rainforest](images/template_rainforest.jpg)<br>**Rainforest**<br>Hot, wet jungle with lots of rivers and highlands further inland, like the Amazon. |
-| ![Island group](images/template_isles.jpg)<br>**Island group**<br>Separate islands in the open sea. You choose how many there are, how many are volcanoes and how many have a mountain. Think of the Canary Islands. | ![Floating isles](images/template_fantasy.jpg)<br>**Floating isles**<br>Green hills and lakes, with floating islands in the sky above and waterfalls coming off their edges. |
-| ![Sky islands](images/template_sky.jpg)<br>**Sky islands**<br>Islands in the sky, with sea, land or nothing at all (void) below. You choose how many, how big and how far apart. | |
+There's a page for every dimension, with a picture of each template and what it's like:
 
-## The Nether
-
-Open the Nether tab first, then Templates. There's more about it in [The Nether](The-Nether).
-
-| | |
-|---|---|
-| ![Fungus forests](images/template_fungus_forests.jpg)<br>**Fungus forests**<br>Crimson and warped forests on rolling ground, under a high roof, with lava lakes and streams in between. | ![Lava isles](images/template_lava_isles.jpg)<br>**Lava isles**<br>Islands and long strips of rock in a wide sea of lava. There's enough room to fly under the roof. |
-| ![Cavern halls](images/template_cavern_halls.jpg)<br>**Cavern halls**<br>Big halls with solid rock between them from floor to roof, and narrow gates to get through. | ![Soul canyons](images/template_soul_canyons.jpg)<br>**Soul canyons**<br>High land with terraced canyons and rivers of lava at the bottom. Ash and basalt below, forest on top. |
-
-## The End
-
-Open the End tab first, then Templates. There's more about it in [The End](The-End).
-
-| | |
-|---|---|
-| ![Drifting land](images/template_drift.jpg)<br>**Drifting land**<br>One big land around the dragon's island, with bays, lakes, chorus highlands and mountains. | ![Broken rings](images/template_rings.jpg)<br>**Broken rings**<br>Rings of land around the dragon's island with gaps in them, each one higher than the ring inside it. |
-| ![Outer isles](images/template_outer_isles.jpg)<br>**Outer isles**<br>Big islands, some low and some high, with small ones between them that you can use as stepping stones. | ![Spires](images/template_spires.jpg)<br>**Spires**<br>Tall, thin islands of end stone, all at very different heights. |
+| [Overworld](Overworld-Templates) | [Nether](Nether-Templates) | [End](End-Templates) |
+|---|---|---|
+| ![Stone forest](images/template_karst.jpg)<br>From a simple island to a stone forest, a sunken volcano and islands in the sky. | ![Giant bones](images/template_giant_bones.jpg)<br>From fungus forests to a labyrinth, a dead city and the bones of something enormous. | ![Galaxy](images/template_galaxy.jpg)<br>From one big drifting land to a galaxy, a spider web and a snake made of stone. |

@@ -12,7 +12,7 @@ You start with the land: how high it is, where the water and the lava are, river
 
 After that you choose how it looks, with biomes (your own too), a climate, ground blocks, trees and snow. Then come the roads, the villages, regions with their own rules, and buildings that you place one by one or scatter over the whole map. You also decide how many ores and caves there are, what's in the chests and what the dragon fight looks like.
 
-All of this works in the Overworld, and there are maps for the Nether, the End and floating islands as well. If you don't want to start from nothing, there are 25 templates, and with the 3D preview you can see how it's coming along.
+All of this works in the Overworld, and there are maps for the Nether, the End and floating islands as well. If you don't want to start from nothing, there are 90 templates, and with the 3D preview you can see how it's coming along.
 
 The [wiki](https://github.com/vydax/landsmith/wiki) explains how everything works, with pictures.
 

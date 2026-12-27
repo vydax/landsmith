@@ -27,7 +27,7 @@ There are eight styles made for the End: Pale trail, End stone road, Purpur way,
 
 ## Start from a template
 
-There are four: [Drifting land, Broken rings, Outer isles and Spires](Templates#the-end).
+There are [30 templates for the End](End-Templates), from one big land around the dragon's island to a spider web of thin paths.
 
 ![The Broken rings template](images/template_rings.jpg)
 
