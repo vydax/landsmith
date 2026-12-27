@@ -4767,7 +4767,7 @@ async function openSaves() {
   dialog('Saved paintings', `<div class="namebox"><input id="svName" maxlength="40" placeholder="Name this painting"><button id="svSave"></button></div>
     <div class="list saves" id="svList"></div><div class="svfoot"><span class="svmsg" id="svMsg" aria-live="polite"></span><span class="soft" id="svMore"></span></div>`,
     `<button id="svLoad" class="go" title="Load it, instead of the painting you have open (Ctrl+Z in the painter brings yours back)">Load</button>
-     <button id="svRename" title="Give it the name typed above">Rename</button><button id="svDel" title="Delete this save (click twice)">Delete</button><span class="grow"></span>`,
+     <button id="svRename" title="Give it the name typed above">Rename</button><button id="svDel" title="Delete this save (click twice)">Delete</button><button id="svDown"></button><button id="svOpen" title="Add a .landpaint file from your computer to your saves, for example one from the game">Open file...</button><span class="grow"></span>`,
     { w: 320, h: 240, back: 'Done', head: '<span class="grow"></span><span class="soft" title="Saves live in this browser and work for any painting size. Download a .landpaint (Share) to move one to the game.">in this browser</span>' });
   const up = () => {
     if (!$('svName')) return; // closed meanwhile
@@ -4784,6 +4784,9 @@ async function openSaves() {
     $('svLoad').disabled = !savePick; $('svDel').disabled = !savePick;
     $('svRename').disabled = !savePick || !name || name === savePick.name;
     $('svDel').textContent = savePick && armed === savePick ? 'Sure?' : 'Delete';
+    // SavesScreen: Download takes the save picked, or else the painting you have open.
+    const dn = $('svDown'); dn.textContent = 'Download';
+    dn.title = savePick ? 'Download ' + savePick.name + ' as a file. It also opens in the game' : 'Download the painting you have open as a file. It also opens in the game';
   };
   let msgT = 0;
   const msg = m => { const e = $('svMsg'); e.textContent = m; e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), 3500); };
@@ -4821,6 +4824,31 @@ async function openSaves() {
     if (!arm(p)) return up();
     try { await dbDo('saves', st => st.delete(p.id)); } catch (x) { return msg('Couldn\'t delete'); }
     saves = saves.filter(s => s !== p); savePick = null; msg('Deleted ' + p.name); up();
+  };
+  $('svDown').onclick = () => {
+    if (savePick) return saveBytes(new Uint8Array(savePick.bytes), cleanSaveName(savePick.name) + '.landpaint', 'application/octet-stream');
+    E.action('endStroke'); const b = E.exportCwpm(); saveBytes(new Uint8Array(b.buffer, b.byteOffset, b.byteLength), 'painting.landpaint', 'application/octet-stream');
+  };
+  // SavesScreen.onFilesDrop: what is not a painting is refused; a name that is taken gets a number.
+  $('svOpen').onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.landpaint,.cwpm'; inp.multiple = true;
+    inp.onchange = async () => {
+      let added = 0, last = null, bad = 0;
+      for (const f of inp.files) {
+        const bytes = await f.arrayBuffer(), size = E.paintingSize(new Int8Array(bytes));
+        if (size.startsWith('!') || saves.length >= MAX_SAVES) { bad++; continue; }
+        const [w, h] = size.split(',').map(Number);
+        let base = cleanSaveName(f.name.replace(/\.(landpaint|cwpm)$/i, '')) || 'painting', name = base;
+        for (let i = 2; saves.some(s => s.name.toLowerCase() === name.toLowerCase()); i++) name = base + ' ' + i;
+        const rec = { id: saves.reduce((m, s) => Math.max(m, s.id), 0) + 1, name, w, h, modified: Date.now(), bytes };
+        try { await dbDo('saves', st => st.put(rec, rec.id)); } catch (x) { bad++; continue; }
+        saves.unshift(rec); last = rec; added++;
+      }
+      if (last) { savePick = last; savePickId = last.id; $('svName').value = last.name; }
+      msg(added ? (added === 1 ? 'Added ' + last.name : 'Added ' + added + ' paintings') + (bad ? ', ' + bad + ' skipped' : '') : bad ? 'That isn\'t a painting file' : '');
+      up();
+    };
+    inp.click();
   };
   up(); $('svName').focus();
 }
