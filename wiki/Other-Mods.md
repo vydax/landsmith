@@ -1,5 +1,7 @@
 If your other mods add biomes, blocks, structures or anything else in this list, you'll find it in the painter. You don't have to set anything up for that.
 
+> **This only works in the game.** The [browser version](Browser-Version#vanilla-minecraft-only) only uses what's in vanilla Minecraft, so you won't find anything from your mods there.
+
 | From your mods | Where you find it |
 |---|---|
 | Biomes | [Biomes](Biomes), [Cave biomes](Caves-and-Ores#cave-biomes) and the **Mods' biomes** sliders |

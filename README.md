@@ -18,6 +18,8 @@ The [wiki](https://github.com/vydax/landsmith/wiki) explains how everything work
 
 ## Good to know
 
+The browser version only uses what's in vanilla Minecraft. If you want to paint with biomes, blocks or structures from your mods, you need the painter in the game.
+
 You need a recent browser: Chrome or Edge 119+, Firefox 120+ or Safari 18.2+.
 
 Your paintings, saves and stamps stay in that browser. To move them to the game or to another computer, use Save file (`.landpaint`) or a share code.

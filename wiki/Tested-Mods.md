@@ -1,5 +1,7 @@
 I can't promise that Landsmith works with every mod out there, but these 48 were run together with it, on Minecraft 26.3 with Fabric. All of them passed on the code of the first beta, on 26 December 2026. The links go to Modrinth.
 
+All of this is about Landsmith in the game. The [browser version](Browser-Version#vanilla-minecraft-only) only uses what's in vanilla Minecraft.
+
 ## What you can expect
 
 If it says **yes** under **World**, the mod was installed while the game made a world from a painting, and that land passed 49 checks. These are some of them:
