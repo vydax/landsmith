@@ -1,16 +1,16 @@
-You need Minecraft Java Edition with Fabric. These are the exact versions:
+You can download Landsmith from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/landsmith). It runs on Minecraft Java Edition with Fabric, and these are the exact versions you need:
 
 | What | Version |
 |---|---|
 | Minecraft Java Edition | 26.3 |
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 or newer |
-| Fabric API | the one for 26.3 |
+| [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) | the one for 26.3 |
 | Java | 25 or newer (the Minecraft launcher brings its own) |
 
 ## Steps
 
 1. Install Fabric Loader for Minecraft 26.3 and start the game with it once, so it makes its folders.
-2. Put the Landsmith jar and the Fabric API jar in your `mods` folder.
+2. Download the [Landsmith jar](https://www.curseforge.com/minecraft/mc-mods/landsmith/files) and the Fabric API jar, and put both in your `mods` folder.
 3. Start the game with the Fabric profile.
 4. Go to **Singleplayer > Create New World**. You'll see a new button at the bottom left called **Paint World...** If your window is small or your buttons are big, there's no room for the text and you only get the little Landsmith picture next to **Create New World**.
 
@@ -18,7 +18,7 @@ You need Minecraft Java Edition with Fabric. These are the exact versions:
 
 The CurseForge app gets Fabric API for you. If it says there's no file for Landsmith, that's because it's a beta, so allow beta files and it should show up.
 
-> **Where is the download?** The first public beta isn't up yet. I'll post it on the [Discord](https://discord.gg/qUDbJBMBjj) as soon as it is. You can already paint in the [browser version](Browser-Version) and load that painting into the game later.
+If you'd rather have a look first, you can paint in the [browser version](Browser-Version) and load that painting into the game later.
 
 ## Taking it out again
 

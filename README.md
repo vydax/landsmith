@@ -4,6 +4,8 @@ Paint a Minecraft world in your browser, without needing Minecraft for it, and l
 
 **Paint here:** https://vydax.github.io/landsmith/
 
+**Get the mod:** https://www.curseforge.com/minecraft/mc-mods/landsmith
+
 If you'd rather work offline, download [landsmith.html](landsmith.html) and open it in your browser. It's one file, and there's nothing to install.
 
 ## What you can paint

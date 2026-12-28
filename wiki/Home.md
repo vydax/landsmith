@@ -2,7 +2,7 @@
 
 With Landsmith you paint your Minecraft world before you play in it. You draw the coast, the mountains, a river and maybe a village on a map, you press create, and the game builds it.
 
-These pages explain how everything works. If you've just found the mod, start with [Installing](Installing) and then make [your first world](Your-First-World), which takes about ten minutes. After that, come back here whenever you're wondering how to do something. Most of the answers are in the list below.
+These pages explain how everything works. If you've just found the mod, get it from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/landsmith), follow [Installing](Installing) and then make [your first world](Your-First-World), which takes about ten minutes. After that, come back here whenever you're wondering how to do something. Most of the answers are in the list below.
 
 > Landsmith is still a beta, for Fabric 26.3, and these pages are about the newest build. If you spot a mistake or something doesn't make sense, please tell me on the [Discord](https://discord.gg/qUDbJBMBjj).
 
